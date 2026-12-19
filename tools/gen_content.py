@@ -42,6 +42,20 @@ class Family:
     material: str
     template: str
     styles: tuple[str, ...]
+    # Upstream's `mineable/pickaxe` tag lists some families and not others (the wool
+    # styles are in no mineable tag in the jar); only listed families join the tag.
+    # `True` = every style, `False` = none, a tuple = exactly those styles (acacia
+    # planks lists only `braid` there; its other thirteen are in `mineable/axe`).
+    pickaxe: bool | tuple[str, ...] = True
+    # The jar's loot table for this family is gated on silk touch (glass, whose
+    # `match_tool` enchantment check 26.3 spells as `minecraft:tool/can_silk_touch`).
+    silk_touch: bool = False
+
+    def pickaxe_styles(self) -> tuple[str, ...]:
+        """The styles this family puts in the carried `mineable/pickaxe` tag."""
+        if isinstance(self.pickaxe, tuple):
+            return self.pickaxe
+        return self.styles if self.pickaxe else ()
 
 
 # `GeneratedRegister.java`, in file order (alphabetical by material, then by style), for the
@@ -63,6 +77,399 @@ FAMILIES = (
         material="blackstone",
         template="minecraft:blackstone",
         styles=("pillar",),
+    ),
+    # `EzReg.java` special-cases the material: the base block is `Blocks.NETHER_BRICKS`
+    # (plural) while the styles keep the singular `nether_brick`, and the group key is
+    # `nether_bricks`. The template below is that base block.
+    Family(
+        material="nether_brick",
+        template="minecraft:nether_bricks",
+        styles=("mosaic", "pillar", "slant"),
+    ),
+    # `GeneratedRegister.java:1267-1268`: `legacy` then `llama`, on the vanilla
+    # `minecraft:white_wool` base `EzReg` copies. The jar's tags list no wool style in
+    # any mineable tag, so this family stays out of the pickaxe tag.
+    Family(
+        material="white_wool",
+        template="minecraft:white_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:102-103`: `legacy` then `llama`, on the vanilla
+    # `minecraft:black_wool` base `EzReg` copies. Like white wool it is in no
+    # mineable tag in the jar.
+    Family(
+        material="black_wool",
+        template="minecraft:black_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:137-138`: `legacy` then `llama`, on the vanilla
+    # `minecraft:blue_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="blue_wool",
+        template="minecraft:blue_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:203-204`: `legacy` then `llama`, on the vanilla
+    # `minecraft:brown_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="brown_wool",
+        template="minecraft:brown_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:316-317`: `legacy` then `llama`, on the vanilla
+    # `minecraft:cyan_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="cyan_wool",
+        template="minecraft:cyan_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:632-633`: `legacy` then `llama`, on the vanilla
+    # `minecraft:green_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="green_wool",
+        template="minecraft:green_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:598-599`: `legacy` then `llama`, on the vanilla
+    # `minecraft:gray_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="gray_wool",
+        template="minecraft:gray_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:736-737`: `legacy` then `llama`, on the vanilla
+    # `minecraft:light_blue_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="light_blue_wool",
+        template="minecraft:light_blue_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:770-771`: `legacy` then `llama`, on the vanilla
+    # `minecraft:light_gray_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="light_gray_wool",
+        template="minecraft:light_gray_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:804-805`: `legacy` then `llama`, on the vanilla
+    # `minecraft:lime_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="lime_wool",
+        template="minecraft:lime_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:838-839`: `legacy` then `llama`, on the vanilla
+    # `minecraft:magenta_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="magenta_wool",
+        template="minecraft:magenta_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:889-890`: `legacy` then `llama`, on the vanilla
+    # `minecraft:orange_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="orange_wool",
+        template="minecraft:orange_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:923-924`: `legacy` then `llama`, on the vanilla
+    # `minecraft:pink_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="pink_wool",
+        template="minecraft:pink_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:989-990`: `legacy` then `llama`, on the vanilla
+    # `minecraft:purple_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="purple_wool",
+        template="minecraft:purple_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:1122-1123`: `legacy` then `llama`, on the vanilla
+    # `minecraft:red_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="red_wool",
+        template="minecraft:red_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:1301-1302`: `legacy` then `llama`, on the vanilla
+    # `minecraft:yellow_wool` base `EzReg` copies. Like the other wools it is in no
+    # mineable tag in the jar.
+    Family(
+        material="yellow_wool",
+        template="minecraft:yellow_wool",
+        styles=("legacy", "llama"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:695-703`: nine styles on the vanilla `minecraft:lapis_block`
+    # base `EzReg` copies (the base block itself joins the group first). The jar lists all
+    # nine in `mineable/pickaxe` (and in `needs_stone_tool`, a tag this port does not carry),
+    # so the family keeps the default `pickaxe=True`.
+    Family(
+        material="lapis_block",
+        template="minecraft:lapis_block",
+        styles=("chunky", "large_tile", "masonry", "ornate", "ornatelayer", "panel", "panelclassic", "smooth", "zelda"),
+    ),
+    # `GeneratedRegister.java:367-378`: twelve styles on the vanilla `minecraft:diamond_block`
+    # base `EzReg` copies (the base block itself joins the group first; `VanillaChisel` has
+    # no diamond entry). The jar lists all twelve in `mineable/pickaxe` (and in
+    # `needs_iron_tool`, a tag this port does not carry), so the family keeps the default
+    # `pickaxe=True`.
+    Family(
+        material="diamond_block",
+        template="minecraft:diamond_block",
+        styles=("bismuth", "cells", "crushed", "embossed", "four", "fourornate", "gem", "ornatelayer", "simple", "space", "spaceblack", "zelda"),
+    ),
+    # `GeneratedRegister.java:411-422`: twelve styles on the vanilla `minecraft:dirt`
+    # base `EzReg` copies (the base block itself joins the group first; `VanillaChisel`
+    # has no dirt entry). The jar lists all twelve in `mineable/shovel`, not
+    # `mineable/pickaxe` (and in no `needs_*_tool` tag), so this family sets
+    # `pickaxe=False` and joins no carried tag.
+    Family(
+        material="dirt",
+        template="minecraft:dirt",
+        styles=("bricks", "bricks2", "bricks3", "chunky", "cobble", "happy", "horizontal", "layer", "panel", "reinforced", "reinforcedcobble", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:10-23`: the fourteen acacia-plank styles on the vanilla
+    # `minecraft:acacia_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no acacia entry). The jar lists thirteen of them in
+    # `mineable/axe` (not carried) and only `braid` in `mineable/pickaxe`, so the carried
+    # tag takes exactly that one style.
+    Family(
+        material="acacia_planks",
+        template="minecraft:acacia_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=("braid",),
+    ),
+    # `GeneratedRegister.java:56-69`: the fourteen birch-plank styles on the vanilla
+    # `minecraft:birch_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no birch entry). The jar lists all fourteen in `mineable/axe`
+    # (not carried) and none in `mineable/pickaxe`, so the carried tag takes nothing.
+    Family(
+        material="birch_planks",
+        template="minecraft:birch_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:270-283`: the fourteen crimson-plank styles on the vanilla
+    # `minecraft:crimson_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no crimson entry). The jar lists all fourteen in `mineable/axe`
+    # (not carried) and none in `mineable/pickaxe`, so the carried tag takes nothing.
+    Family(
+        material="crimson_planks",
+        template="minecraft:crimson_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:318-331`: the fourteen dark-oak-plank styles on the vanilla
+    # `minecraft:dark_oak_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no dark-oak entry). The jar lists all fourteen in `mineable/axe`
+    # (not carried) and none in `mineable/pickaxe`, so the carried tag takes nothing.
+    Family(
+        material="dark_oak_planks",
+        template="minecraft:dark_oak_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:423-436`: the fourteen emerald-block styles on the vanilla
+    # `minecraft:emerald_block` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no emerald entry). The jar lists all fourteen in
+    # `mineable/pickaxe` (and in `needs_iron_tool`, a tag this port does not carry), so the
+    # family keeps the default `pickaxe=True`.
+    Family(
+        material="emerald_block",
+        template="minecraft:emerald_block",
+        styles=("bismuth", "cells", "chunky", "circular", "four", "fourornate", "goldborder", "masonry", "ornate", "panel", "panelclassic", "prism", "smooth", "zelda"),
+    ),
+    # `GeneratedRegister.java:520-533`: the fourteen gold-block styles on the vanilla
+    # `minecraft:gold_block` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no gold entry). The jar lists all fourteen in
+    # `mineable/pickaxe` (and in `needs_iron_tool`, a tag this port does not carry), so the
+    # family keeps the default `pickaxe=True`.
+    Family(
+        material="gold_block",
+        template="minecraft:gold_block",
+        styles=("brick", "cart", "coin_heads", "coin_tails", "crate_dark", "crate_light", "largeingot", "plates", "rivets", "simple", "smallingot", "space", "spaceblack", "star"),
+    ),
+    # `GeneratedRegister.java:681-694`: the fourteen jungle-plank styles on the vanilla
+    # `minecraft:jungle_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no jungle entry). The jar lists all fourteen in `mineable/axe`
+    # (not carried) and none in `mineable/pickaxe`, so the carried tag takes nothing.
+    Family(
+        material="jungle_planks",
+        template="minecraft:jungle_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:843-856`: the fourteen oak-plank styles on the vanilla
+    # `minecraft:oak_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no oak entry). The jar lists all fourteen in `mineable/axe`
+    # (not carried) and none in `mineable/pickaxe`, so the carried tag takes nothing.
+    Family(
+        material="oak_planks",
+        template="minecraft:oak_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:1186-1199`: the fourteen spruce-plank styles on the vanilla
+    # `minecraft:spruce_planks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no spruce entry). The jar lists all fourteen in `mineable/axe`
+    # (not carried) and none in `mineable/pickaxe`, so the carried tag takes nothing.
+    Family(
+        material="spruce_planks",
+        template="minecraft:spruce_planks",
+        styles=("braid", "crude_horizontal", "crude_paneling", "crude_vertical", "encased", "encased_large", "encased_smooth", "large", "log_bordered", "paneling", "shipping_crate", "smooth", "stacked", "vertical"),
+        pickaxe=False,
+    ),
+    # `GeneratedRegister.java:666-680`: the fifteen iron-block styles on the vanilla
+    # `minecraft:iron_block` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no iron entry). The jar lists all fifteen in `mineable/pickaxe`
+    # (and in `needs_stone_tool`, a tag this port does not carry), so the family keeps
+    # the default `pickaxe=True`.
+    Family(
+        material="iron_block",
+        template="minecraft:iron_block",
+        styles=("brick", "coin_heads", "coin_tails", "crate_dark", "crate_light", "gears", "largeingot", "moon", "plates", "rivets", "simple", "smallingot", "space", "spaceblack", "vents"),
+    ),
+    # `GeneratedRegister.java:469-487`: the nineteen glass styles. `EzReg` special-cases
+    # glass: the base is `Blocks.GLASS` and every style is a `TransparentBlock` copying its
+    # settings (`EzReg.java:44-45,57,68-69`), so the template is the transparent
+    # `minecraft:glass` rather than an opaque block. The jar lists all nineteen in
+    # `mineable/pickaxe`, and every glass loot table is gated on silk touch.
+    Family(
+        material="glass",
+        template="minecraft:glass",
+        styles=("bubble", "chinese", "chinese2", "chrono", "dungeon", "ironfencemodern", "japanese", "japanese2", "light", "noborder", "ornatesteel", "ornatesteel_old", "screen", "shale", "steelframe", "stone", "streak", "thick", "thin"),
+        silk_touch=True,
+    ),
+    # `GeneratedRegister.java:1124-1150`: the twenty-seven redstone-block styles, on the
+    # vanilla `minecraft:redstone_block` base `EzReg` copies (the base block joins the group
+    # first; `VanillaChisel` has no redstone entry). `EzReg.java:29-30,62-65` makes every one
+    # of them a `RedstoneBlock` (and `pillar`/`twist` the mod's `RedstonePillarBlock`), so the
+    # template carries the power-15 emission; the jar lists all twenty-seven in
+    # `mineable/pickaxe`.
+    Family(
+        material="redstone_block",
+        template="minecraft:redstone_block",
+        styles=("array", "braid", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist"),
+    ),
+    # `GeneratedRegister.java:70-101`: the thirty-two black_concrete styles, on the
+    # `minecraft:black_concrete` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no concrete entry, and `EzReg` has no special case for concrete -
+    # `Registries.BLOCK.get(Identifier.of("minecraft", individual[1]))` is the base).
+    # `pillar`/`twist` are the `PillarBlock`s, as the jar's blockstates show (`axis`); all
+    # thirty-two are listed in `mineable/pickaxe` and in no other carried tag.
+    Family(
+        material="black_concrete",
+        template="minecraft:black_concrete",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # `GeneratedRegister.java:70-101`'s blue block: the same thirty-two styles on the
+    # `minecraft:blue_concrete` base `EzReg` copies (no concrete special case; the base block
+    # joins the group first). `pillar`/`twist` are the `PillarBlock`s, as the jar's
+    # blockstates show (`axis`); all thirty-two are listed in `mineable/pickaxe` and in no
+    # other carried tag.
+    Family(
+        material="blue_concrete",
+        template="minecraft:blue_concrete",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # The same concrete block for brown: thirty-two styles on the
+    # `minecraft:brown_concrete` base `EzReg` copies (no concrete special case; the base block
+    # joins the group first). `pillar`/`twist` are the `PillarBlock`s, as the jar's
+    # blockstates show (`axis`); all thirty-two are listed in `mineable/pickaxe` and in no
+    # other carried tag.
+    Family(
+        material="brown_concrete",
+        template="minecraft:brown_concrete",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # `GeneratedRegister.java:139-170`: the thirty-two bricks styles, on the
+    # `minecraft:bricks` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no plain-bricks entry, and `EzReg` has no special case for bricks -
+    # `Registries.BLOCK.get(Identifier.of("minecraft", individual[1]))` is the base).
+    # `pillar`/`twist` are the `PillarBlock`s, as the jar's blockstates show (`axis`); all
+    # thirty-two are listed in `mineable/pickaxe` and in no other carried tag.
+    Family(
+        material="bricks",
+        template="minecraft:bricks",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # `GeneratedRegister.java:238-269`: the thirty-two cobblestone styles, on the
+    # `minecraft:cobblestone` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no cobblestone entry, and `EzReg` has no special case for it -
+    # `Registries.BLOCK.get(Identifier.of("minecraft", individual[1]))` is the base).
+    # `pillar`/`twist` are the `PillarBlock`s, as the jar's blockstates show (`axis`); all
+    # thirty-two are listed in `mineable/pickaxe` and in no other carried tag.
+    Family(
+        material="cobblestone",
+        template="minecraft:cobblestone",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # `GeneratedRegister.java:284-315`: the thirty-two cyan_concrete styles, on the
+    # `minecraft:cyan_concrete` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel` has no concrete entry, and `EzReg` has no special case for concrete -
+    # `Registries.BLOCK.get(Identifier.of("minecraft", individual[1]))` is the base).
+    # `pillar`/`twist` are the `PillarBlock`s, as the jar's blockstates show (`axis`); all
+    # thirty-two are listed in `mineable/pickaxe` and in no other carried tag.
+    Family(
+        material="cyan_concrete",
+        template="minecraft:cyan_concrete",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # `GeneratedRegister.java:379-410`: the thirty-two diorite styles, on the
+    # `minecraft:diorite` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel.java:43` registers `diorite` then `polished_diorite`, and `EzReg` has
+    # no special case for diorite - `Registries.BLOCK.get(Identifier.of("minecraft",
+    # individual[1]))` is the base). `pillar`/`twist` are the `PillarBlock`s, as the jar's
+    # blockstates show (`axis`); all thirty-two are listed in `mineable/pickaxe` and in no
+    # other carried tag.
+    Family(
+        material="diorite",
+        template="minecraft:diorite",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
+    ),
+    # `GeneratedRegister.java:437-468`: the thirty-two end_stone styles, on the
+    # `minecraft:end_stone` base `EzReg` copies (the base block joins the group first;
+    # `VanillaChisel.java:31` registers `end_stone` then `end_stone_bricks`, and `EzReg`
+    # has no special case for end_stone - `Registries.BLOCK.get(Identifier.of("minecraft",
+    # individual[1]))` is the base). `pillar`/`twist` are the `PillarBlock`s, as the jar's
+    # blockstates show (`axis`); all thirty-two are listed in `mineable/pickaxe` and in no
+    # other carried tag.
+    Family(
+        material="end_stone",
+        template="minecraft:end_stone",
+        styles=("array", "braid", "chaotic_bricks", "chaotic_medium", "chaotic_small", "circular", "cracked", "cracked_bricks", "cut", "dent", "encased_bricks", "french", "jellybean", "large_tile", "layer", "mosaic", "ornate", "panel", "pillar", "prism", "raw", "road", "slant", "small_bricks", "soft_bricks", "solid_bricks", "tiles_medium", "tiles_small", "triple_bricks", "twist", "weaver", "zag"),
     ),
 )
 
@@ -99,7 +506,18 @@ def blockstate(jar, family, style):
 
 
 def loot_table(family, style):
-    """The jar's self-drop table in 26.3's typed-condition shape."""
+    """The jar's self-drop table in 26.3's typed-condition shape.
+
+    Glass is the one family whose jar table is gated: every glass style drops only under
+    silk touch (1.21.1's `minecraft:match_tool` on the enchantment), which 26.3 spells as
+    the `minecraft:tool/can_silk_touch` predicate vanilla's own glass table names. Every
+    other family drops itself under `survives_explosion`.
+    """
+    condition = (
+        "minecraft:tool/can_silk_touch"
+        if family.silk_touch
+        else {"type": "minecraft:survives_explosion"}
+    )
     return json_bytes({
         "type": "minecraft:block",
         "pools": [{
@@ -107,7 +525,7 @@ def loot_table(family, style):
             "entries": [{
                 "type": "minecraft:item",
                 "name": block_id(family, style),
-                "condition": {"type": "minecraft:survives_explosion"},
+                "condition": condition,
             }],
         }],
     })
@@ -126,15 +544,20 @@ def block_declaration(family, style):
 def chisel_item():
     """`ChiselItem extends BundleItem`, `maxCount(1)`, no bar, `getMiningSpeed` 500.
 
-    The bundle half is not carried (no bundle component); the mining speed is, because the
-    conversion happens on a mining attempt and upstream's 500 makes it instant. The rules
-    list keeps the tool non-empty, which is what makes `default_mining_speed` apply to a
-    block no rule matches (`horizon-items/src/items.rs:1135-1153`).
+    The bundle half *is* carried from 0.2.3 on: `minecraft:bundle_contents` (empty) is what
+    makes the item a bundle at this pin (`horizon-items/src/items.rs:809`,
+    `bundle: c.get("minecraft:bundle_contents").is_some()`), so the game's own inventory puts a
+    block clicked onto the chisel into it, and `canMine`'s second branch can write that block.
+    The mining speed is carried because the conversion happens on a mining attempt and
+    upstream's 500 makes it instant. The rules list keeps the tool non-empty, which is what
+    makes `default_mining_speed` apply to a block no rule matches
+    (`horizon-items/src/items.rs:1135-1153`).
     """
     return json_bytes({
         "template": "minecraft:iron_ingot",
         "max_stack_size": 1,
         "components": {
+            "minecraft:bundle_contents": [],
             "minecraft:tool": {
                 "default_mining_speed": 500.0,
                 "damage_per_block": 0,
@@ -189,7 +612,11 @@ def tab():
 
 
 def pickaxe_tag():
-    values = [block_id(family, style) for family in FAMILIES for style in family.styles]
+    values = [
+        block_id(family, style)
+        for family in FAMILIES
+        for style in family.pickaxe_styles()
+    ]
     return json_bytes({"replace": False, "values": values})
 
 
