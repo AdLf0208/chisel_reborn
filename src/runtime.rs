@@ -2089,8 +2089,8 @@ pub enum EditRequest {
 /// The creative-catalog edit lane's mode, set by `/chisel creativetabedit`.
 ///
 /// The lane is the pin's `edit_creative_mode_tab_contents` hook: while the catalog is
-/// built the port pushes its edits for its own tab. Off is the default, so the declared
-/// catalog is untouched until a mode is set.
+/// built the port pushes its edits for its own tab or for Search. Off is the default,
+/// so the declared catalog is untouched until a mode is set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum EditMode {
     /// No edit.
@@ -2102,6 +2102,10 @@ pub enum EditMode {
     InsertAfter,
     /// Remove the tab's first item.
     Remove,
+    /// Insert a distinct named stack after the chisel in Search only.
+    SearchAfter,
+    /// Remove that distinct named stack from Search only.
+    SearchRemove,
 }
 
 impl EditMode {
@@ -2113,6 +2117,8 @@ impl EditMode {
             Self::InsertBefore => "insert",
             Self::InsertAfter => "after",
             Self::Remove => "remove",
+            Self::SearchAfter => "searchafter",
+            Self::SearchRemove => "searchremove",
         }
     }
 }
@@ -2133,6 +2139,8 @@ pub fn edit_request(command: &str) -> Option<EditRequest> {
         Some("after") => Some(EditRequest::Set(EditMode::InsertAfter)),
         Some("remove") => Some(EditRequest::Set(EditMode::Remove)),
         Some("off") => Some(EditRequest::Set(EditMode::Off)),
+        Some("searchafter") => Some(EditRequest::Set(EditMode::SearchAfter)),
+        Some("searchremove") => Some(EditRequest::Set(EditMode::SearchRemove)),
         Some(_) => None,
     }
 }
@@ -2143,7 +2151,7 @@ pub fn edit_reply(mode: EditMode) -> String {
     format!("chisel:creative edit {}", mode.name())
 }
 
-/// What the edit lane does to the port's own tab at one catalog build.
+/// What the edit lane does at one catalog build.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TabEdit {
     /// Insert the item before the tab's first item.
@@ -2152,24 +2160,40 @@ pub enum TabEdit {
     InsertAfter,
     /// Remove the tab's first item.
     Remove,
+    /// Insert a distinct named stack after the chisel in Search.
+    SearchInsertAfter,
+    /// Remove that distinct named stack from Search.
+    SearchRemove,
 }
+
+/// The Search tab's registry id, which the pin dispatches like any other tab.
+pub const SEARCH_TAB: &str = "minecraft:search";
 
 /// The edit `mode` makes while `tab` is built, or None.
 ///
-/// Only the port's own tab (`own_tab`) is edited, so no other tab's contents change;
-/// the hook resolves the tab's first item and the inserted item itself. Off edits
-/// nothing.
+/// Category modes edit only the port's own tab (`own_tab`) and Search modes only
+/// `minecraft:search`, so no other tab's contents change; the hook resolves the
+/// anchor and the inserted item itself. Off edits nothing.
 #[must_use]
 pub fn tab_edit(mode: EditMode, tab: &str, own_tab: &str) -> Option<TabEdit> {
-    if tab != own_tab {
-        return None;
+    if tab == own_tab {
+        return match mode {
+            EditMode::InsertBefore => Some(TabEdit::InsertBefore),
+            EditMode::InsertAfter => Some(TabEdit::InsertAfter),
+            EditMode::Remove => Some(TabEdit::Remove),
+            EditMode::Off | EditMode::SearchAfter | EditMode::SearchRemove => None,
+        };
     }
-    match mode {
-        EditMode::Off => None,
-        EditMode::InsertBefore => Some(TabEdit::InsertBefore),
-        EditMode::InsertAfter => Some(TabEdit::InsertAfter),
-        EditMode::Remove => Some(TabEdit::Remove),
+    if tab == SEARCH_TAB {
+        return match mode {
+            EditMode::SearchAfter => Some(TabEdit::SearchInsertAfter),
+            EditMode::SearchRemove => Some(TabEdit::SearchRemove),
+            EditMode::Off | EditMode::InsertBefore | EditMode::InsertAfter | EditMode::Remove => {
+                None
+            }
+        };
     }
+    None
 }
 
 /// The lists one creative-catalog readback read from the host.
@@ -6546,6 +6570,14 @@ mod tests {
             Some(EditRequest::Set(EditMode::Off))
         );
         assert_eq!(
+            edit_request("chisel creativetabedit searchafter"),
+            Some(EditRequest::Set(EditMode::SearchAfter))
+        );
+        assert_eq!(
+            edit_request("chisel creativetabedit searchremove"),
+            Some(EditRequest::Set(EditMode::SearchRemove))
+        );
+        assert_eq!(
             edit_request("chisel creativetabedit"),
             Some(EditRequest::Show)
         );
@@ -6592,6 +6624,43 @@ mod tests {
         ] {
             assert_eq!(
                 tab_edit(mode, "minecraft:search", own),
+                None,
+                "another tab must never be edited"
+            );
+        }
+    }
+
+    /// The Search edit lane pushes InsertAfter/Remove on `minecraft:search` only,
+    /// never on the port's own category tab or another tab; off makes none.
+    #[test]
+    fn the_search_edit_lane_edits_only_the_search_tab() {
+        let own = "chisel:chisel";
+        let search = "minecraft:search";
+        assert_eq!(
+            edit_reply(EditMode::SearchAfter),
+            "chisel:creative edit searchafter"
+        );
+        assert_eq!(
+            edit_reply(EditMode::SearchRemove),
+            "chisel:creative edit searchremove"
+        );
+        assert_eq!(
+            tab_edit(EditMode::SearchAfter, search, own),
+            Some(TabEdit::SearchInsertAfter)
+        );
+        assert_eq!(
+            tab_edit(EditMode::SearchRemove, search, own),
+            Some(TabEdit::SearchRemove)
+        );
+        assert_eq!(tab_edit(EditMode::Off, search, own), None);
+        for mode in [EditMode::SearchAfter, EditMode::SearchRemove] {
+            assert_eq!(
+                tab_edit(mode, own, own),
+                None,
+                "the Search lane must never edit the category tab"
+            );
+            assert_eq!(
+                tab_edit(mode, "minecraft:functional_blocks", own),
                 None,
                 "another tab must never be edited"
             );

@@ -37,6 +37,10 @@ const CREATIVE_TAB: &str = "chisel:chisel";
 
 /// A vanilla item the chisel tab does not list: the readback's control.
 const CONTROL_ITEM: &str = "minecraft:flint";
+/// A Search-only stack: flint with a custom name so it never deduplicates against
+/// the plain flint already in Search, while keeping the chisel/andesite counts intact.
+const SEARCH_EDIT_STACK: &str =
+    r#"{id:"minecraft:flint",components:{"minecraft:custom_name":{"text":"Chisel Search After"}}}"#;
 
 /// The component a chisel carries its chosen block in (`ChiselItem` is a `BundleItem`).
 const BUNDLE_CONTENTS: &str = "minecraft:bundle_contents";
@@ -309,13 +313,13 @@ impl Hooks for Mod {
     }
 
     /// The pin's richer creative-catalog edit lane: while the catalog is built, push the
-    /// edit `/chisel creativetabedit` selected for the port's own tab. Another tab is
-    /// never edited, and off (the default) pushes nothing, so the declared catalog is
-    /// untouched.
+    /// edit `/chisel creativetabedit` selected for the port's own tab or for Search.
+    /// Another tab is never edited, and off (the default) pushes nothing, so the declared
+    /// catalog is untouched.
     ///
-    /// The anchor is the tab's own first stack, read from the catalog inside the hook -
-    /// the pin's own fixture reads it the same way - because an edit matches by item
-    /// *and* components, which a stack rebuilt from an id need not carry.
+    /// The anchor is read from the pre-hook catalog inside the hook - the pin's own
+    /// fixture reads it the same way - because an edit matches by item *and* components,
+    /// which a stack rebuilt from an id need not carry.
     fn edit_creative_mode_tab_contents(
         &self,
         host: &dyn Host,
@@ -335,35 +339,69 @@ impl Hooks for Mod {
         let Some(edit) = runtime::tab_edit(mode, &tab, CREATIVE_TAB) else {
             return;
         };
-        let first = host.creative_tabs().ok().and_then(|tabs| {
-            tabs.tab(event.tab)
-                .and_then(|info| info.display_items.first().cloned())
-        });
-        let Some(first) = first else {
-            return;
-        };
-        let inserted = Identifier::parse(CONTROL_ITEM)
-            .ok()
-            .and_then(|id| host.item_key(&id))
-            .map(ItemStack::of);
+        let tabs = host.creative_tabs().ok();
         match edit {
-            runtime::TabEdit::InsertBefore => {
-                if let Some(stack) = inserted {
-                    event.edits.push(CreativeTabEdit::InsertBefore {
-                        anchor: first,
-                        stack,
+            runtime::TabEdit::SearchInsertAfter | runtime::TabEdit::SearchRemove => {
+                let Some(stack) = host.item_from_snbt(SEARCH_EDIT_STACK) else {
+                    return;
+                };
+                if matches!(edit, runtime::TabEdit::SearchInsertAfter) {
+                    let catalog = tabs.as_ref().and_then(|tabs| tabs.tab(event.tab));
+                    let anchor = catalog.and_then(|info| {
+                        info.display_items
+                            .iter()
+                            .find(|item| item.item().id(&*host) == CHISEL)
+                            .cloned()
                     });
+                    let Some(anchor) = anchor else {
+                        return;
+                    };
+                    event
+                        .edits
+                        .push(CreativeTabEdit::InsertAfter { anchor, stack });
+                } else {
+                    event.edits.push(CreativeTabEdit::Remove { stack });
                 }
             }
-            runtime::TabEdit::InsertAfter => {
-                if let Some(stack) = inserted {
-                    event.edits.push(CreativeTabEdit::InsertAfter {
-                        anchor: first,
-                        stack,
-                    });
+            runtime::TabEdit::InsertBefore
+            | runtime::TabEdit::InsertAfter
+            | runtime::TabEdit::Remove => {
+                let first = tabs.as_ref().and_then(|tabs| {
+                    tabs.tab(event.tab)
+                        .and_then(|info| info.display_items.first().cloned())
+                });
+                let Some(first) = first else {
+                    return;
+                };
+                let inserted = Identifier::parse(CONTROL_ITEM)
+                    .ok()
+                    .and_then(|id| host.item_key(&id))
+                    .map(ItemStack::of);
+                match edit {
+                    runtime::TabEdit::InsertBefore => {
+                        if let Some(stack) = inserted {
+                            event.edits.push(CreativeTabEdit::InsertBefore {
+                                anchor: first,
+                                stack,
+                            });
+                        }
+                    }
+                    runtime::TabEdit::InsertAfter => {
+                        if let Some(stack) = inserted {
+                            event.edits.push(CreativeTabEdit::InsertAfter {
+                                anchor: first,
+                                stack,
+                            });
+                        }
+                    }
+                    runtime::TabEdit::Remove => {
+                        event.edits.push(CreativeTabEdit::Remove { stack: first });
+                    }
+                    runtime::TabEdit::SearchInsertAfter | runtime::TabEdit::SearchRemove => {
+                        unreachable!("Search modes handled above")
+                    }
                 }
             }
-            runtime::TabEdit::Remove => event.edits.push(CreativeTabEdit::Remove { stack: first }),
         }
     }
 }

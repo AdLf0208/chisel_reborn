@@ -1,11 +1,11 @@
-# Package receipt — chisel 0.2.72
+# Package receipt — chisel 0.2.73
 
 | field | value |
 |---|---|
-| version | `0.2.72` |
+| version | `0.2.73` |
 | file | `chisel.hmod` |
-| bytes | 3,781,965 |
-| sha256 | `78d8d461ac13f210292889430e7c2bf303930c45ff5500684216901b6e9b424f` |
+| bytes | 3,782,868 |
+| sha256 | `b5149091aae83fd4b174fa5404ec7f8edcdd9a09579aea9806719138f1b18a2a` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `ee172b7b26ebc080a62d0914363e5e3c4de68c84` |

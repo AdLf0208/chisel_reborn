@@ -407,6 +407,7 @@
 # SELFTEST=sound flips only the conversion's heard delta (phase 78).
 # SELFTEST=creativetab flips only the catalog readback's first tab item (phase 79).
 # SELFTEST=creativetabedit flips only the edit lane's inserted-tab count (phase 79b).
+# SELFTEST=creativetabsearchedit flips only the Search edit lane's item count (phase 79c).
 # Any of them must FAIL: the proof the scenario can fail.
 
 set -euo pipefail
@@ -905,6 +906,16 @@ EXPECT_EDIT_COUNT=1295
 if [ "$SELFTEST" = creativetabedit ]; then
     echo "(selftest: must fail) asserting the edited catalog kept the default item count)"
     EXPECT_EDIT_COUNT=1294
+fi
+# Phase 79c's expected Search list size after `searchafter`: one distinct named stack
+# is inserted into Search only, so 3329 -> 3330. The wait loop always waits for the
+# real 3330 catalog, while the selftest flips only the asserted value to 3329 so the
+# inverted assertion fails on the real edit instead of matching the baseline early.
+EXPECT_SEARCH=3330
+EXPECT_SEARCH_ASSERT=3330
+if [ "$SELFTEST" = creativetabsearchedit ]; then
+    echo "(selftest: must fail) asserting the Search catalog kept the default item count)"
+    EXPECT_SEARCH_ASSERT=3329
 fi
 # Phase 78's expected `heard` delta for one conversion, flipped by the sound selftest only.
 EXPECT_SOUND=1
@@ -5749,9 +5760,11 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
         BUILT_CHISEL=$(echo "$messages" | grep -m1 '^chisel:creative built showing chisel:chisel ' | awk '{print $5}')
         BUILT_FLINT=$(echo "$messages" | grep -m1 '^chisel:creative built showing minecraft:flint ' | awk '{print $5}')
         LANE=$(echo "$messages" | grep -m1 '^chisel:creative editlane ' || true)
+        SEARCH=$(echo "$messages" | grep -m1 '^chisel:creative search ' || true)
         echo "  $1: $TAB"
         echo "  $1: $BUILT"
         echo "  $1: built showing chisel:chisel ${BUILT_CHISEL:--} flint ${BUILT_FLINT:--} (${LANE:-no editlane line})"
+        echo "  $1: $SEARCH"
     }
     # baseline: the catalog as declared while the lane is off
     read_built off
@@ -5806,6 +5819,62 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
         reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-edit-off.png" 2>&1) || fail "could not take the edit-lane off frame: $reply"
         echo "  frame: $SHOT_DIR/creative-catalog-edit-off.png ($reply)"
     fi
+
+    echo "== phase 79c: the creative-tab Search edit lane (InsertAfter/Remove on minecraft:search) =="
+    set_edit_search() { # set_edit_search MODE EXPECTED_SEARCH_SUBSTRING
+        local attempt
+        ctl chat "/chisel creativetabedit $1" >/dev/null || fail "creativetabedit $1 was refused"
+        ctl wait 2
+        client_reload
+        echo "  client reload: F3+T ($1)"
+        attempt=0
+        while [ "$attempt" -lt 30 ]; do
+            attempt=$((attempt + 1))
+            ctl wait 20
+            read_built "$1 search wait $attempt"
+            case "$SEARCH" in
+                *"$2"*) return 0 ;;
+            esac
+        done
+        echo "  the Search list never reached: $2"
+        return 0
+    }
+    read_built off
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    [ "$search_count" = 3329 ] || fail "the default Search list has $search_count items, expected 3329"
+    set_edit_search searchafter "chisel:creative search 3330 chisel 1 andesite 1"
+    read_built searchafter
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    search_chisel=$(echo "$SEARCH" | awk '{print $5}')
+    search_andesite=$(echo "$SEARCH" | awk '{print $7}')
+    built_count=$(echo "$BUILT" | awk '{print $3}')
+    tab_count=$(echo "$TAB" | awk '{print $3}')
+    [ "$search_count" = "$EXPECT_SEARCH_ASSERT" ] \
+        || fail "the Search catalog has $search_count items, expected $EXPECT_SEARCH_ASSERT"
+    [ "$search_chisel" = 1 ] || fail "search chisel membership changed: $SEARCH"
+    [ "$search_andesite" = 1 ] || fail "search andesite membership changed: $SEARCH"
+    [ "$built_count" = 1294 ] || fail "the Search edit changed the chisel tab's built count: $BUILT"
+    [ "$tab_count" = 1294 ] || fail "the Search edit changed the default tab count: $TAB"
+    if [ -n "$SHOT_DIR" ]; then
+        # The reload overlay fades out 2 s after apply, so this frame is the chat HUD
+        # with the searchafter readback's lines.
+        ctl wait 60
+        mkdir -p "$SHOT_DIR"
+        reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-searchedit.png" 2>&1) || fail "could not take the Search edit frame: $reply"
+        echo "  frame: $SHOT_DIR/creative-catalog-searchedit.png ($reply)"
+    fi
+    set_edit_search searchremove "chisel:creative search 3329 chisel 1 andesite 1"
+    read_built searchremove
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    [ "$search_count" = 3329 ] || fail "the Search Remove left $search_count items, expected 3329"
+    [ "$(echo "$BUILT" | awk '{print $3}')" = 1294 ] || fail "the Search Remove changed the chisel tab: $BUILT"
+    # `off` also restores the default Search list after an active InsertAfter.
+    set_edit_search searchafter "chisel:creative search 3330 chisel 1 andesite 1"
+    set_edit_search off "chisel:creative search 3329 chisel 1 andesite 1"
+    read_built off
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    [ "$search_count" = 3329 ] || fail "off left the Search list at $search_count items, expected 3329"
+    [ "$(echo "$BUILT" | awk '{print $3}')" = 1294 ] || fail "off changed the chisel tab: $BUILT"
 
 else
     echo "== counterfactual: the same break with a stone pickaxe mines the block =="
