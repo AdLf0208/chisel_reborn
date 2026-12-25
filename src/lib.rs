@@ -42,6 +42,14 @@ const CONTROL_ITEM: &str = "minecraft:flint";
 const SEARCH_EDIT_STACK: &str =
     r#"{id:"minecraft:flint",components:{"minecraft:custom_name":{"text":"Chisel Search After"}}}"#;
 
+/// The control stack the edit lane inserts into the port's own creative tab.
+fn control_stack(host: &dyn Host) -> Option<ItemStack> {
+    Identifier::parse(CONTROL_ITEM)
+        .ok()
+        .and_then(|id| host.item_key(&id))
+        .map(ItemStack::of)
+}
+
 /// The component a chisel carries its chosen block in (`ChiselItem` is a `BundleItem`).
 const BUNDLE_CONTENTS: &str = "minecraft:bundle_contents";
 
@@ -341,6 +349,11 @@ impl Hooks for Mod {
         };
         let tabs = host.creative_tabs().ok();
         match edit {
+            runtime::TabEdit::SearchAppend => {
+                if let Some(stack) = host.item_from_snbt(SEARCH_EDIT_STACK) {
+                    event.edits.push(CreativeTabEdit::Append { stack });
+                }
+            }
             runtime::TabEdit::SearchInsertAfter | runtime::TabEdit::SearchRemove => {
                 let Some(stack) = host.item_from_snbt(SEARCH_EDIT_STACK) else {
                     return;
@@ -363,6 +376,11 @@ impl Hooks for Mod {
                     event.edits.push(CreativeTabEdit::Remove { stack });
                 }
             }
+            runtime::TabEdit::Append => {
+                if let Some(stack) = control_stack(host) {
+                    event.edits.push(CreativeTabEdit::Append { stack });
+                }
+            }
             runtime::TabEdit::InsertBefore
             | runtime::TabEdit::InsertAfter
             | runtime::TabEdit::Remove => {
@@ -373,13 +391,9 @@ impl Hooks for Mod {
                 let Some(first) = first else {
                     return;
                 };
-                let inserted = Identifier::parse(CONTROL_ITEM)
-                    .ok()
-                    .and_then(|id| host.item_key(&id))
-                    .map(ItemStack::of);
                 match edit {
                     runtime::TabEdit::InsertBefore => {
-                        if let Some(stack) = inserted {
+                        if let Some(stack) = control_stack(host) {
                             event.edits.push(CreativeTabEdit::InsertBefore {
                                 anchor: first,
                                 stack,
@@ -387,7 +401,7 @@ impl Hooks for Mod {
                         }
                     }
                     runtime::TabEdit::InsertAfter => {
-                        if let Some(stack) = inserted {
+                        if let Some(stack) = control_stack(host) {
                             event.edits.push(CreativeTabEdit::InsertAfter {
                                 anchor: first,
                                 stack,
@@ -397,8 +411,11 @@ impl Hooks for Mod {
                     runtime::TabEdit::Remove => {
                         event.edits.push(CreativeTabEdit::Remove { stack: first });
                     }
-                    runtime::TabEdit::SearchInsertAfter | runtime::TabEdit::SearchRemove => {
-                        unreachable!("Search modes handled above")
+                    runtime::TabEdit::Append
+                    | runtime::TabEdit::SearchAppend
+                    | runtime::TabEdit::SearchInsertAfter
+                    | runtime::TabEdit::SearchRemove => {
+                        unreachable!("other modes handled above")
                     }
                 }
             }

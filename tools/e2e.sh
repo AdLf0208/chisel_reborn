@@ -408,6 +408,7 @@
 # SELFTEST=creativetab flips only the catalog readback's first tab item (phase 79).
 # SELFTEST=creativetabedit flips only the edit lane's inserted-tab count (phase 79b).
 # SELFTEST=creativetabsearchedit flips only the Search edit lane's item count (phase 79c).
+# SELFTEST=creativetabappend flips only the Append edit lane's item count (phase 79d).
 # Any of them must FAIL: the proof the scenario can fail.
 
 set -euo pipefail
@@ -906,6 +907,13 @@ EXPECT_EDIT_COUNT=1295
 if [ "$SELFTEST" = creativetabedit ]; then
     echo "(selftest: must fail) asserting the edited catalog kept the default item count)"
     EXPECT_EDIT_COUNT=1294
+fi
+# Phase 79d's expected edited-tab count after `append`: one control stack appended to
+# the 1,294-item tab makes 1,295, with the first two items unchanged.
+EXPECT_APPEND_COUNT=1295
+if [ "$SELFTEST" = creativetabappend ]; then
+    echo "(selftest: must fail) asserting the appended catalog kept the default item count)"
+    EXPECT_APPEND_COUNT=1294
 fi
 # Phase 79c's expected Search list size after `searchafter`: one distinct named stack
 # is inserted into Search only, so 3329 -> 3330. The wait loop always waits for the
@@ -5875,6 +5883,45 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
     search_count=$(echo "$SEARCH" | awk '{print $3}')
     [ "$search_count" = 3329 ] || fail "off left the Search list at $search_count items, expected 3329"
     [ "$(echo "$BUILT" | awk '{print $3}')" = 1294 ] || fail "off changed the chisel tab: $BUILT"
+
+    echo "== phase 79d: the creative-tab Append edit lane =="
+    # Append adds the control stack at the end of the chisel tab (so the first two items
+    # stay the chisel and the andesite array) and a distinct named stack at the end of
+    # Search (so `search chisel 1 andesite 1` stays); the default tab stays unchanged.
+    set_edit append "built 1295 first chisel:chisel second chisel:array/andesite"
+    read_built append
+    tab_count=$(echo "$TAB" | awk '{print $3}')
+    built_count=$(echo "$BUILT" | awk '{print $3}')
+    built_first=$(echo "$BUILT" | awk '{print $5}')
+    built_second=$(echo "$BUILT" | awk '{print $7}')
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    search_chisel=$(echo "$SEARCH" | awk '{print $5}')
+    search_andesite=$(echo "$SEARCH" | awk '{print $7}')
+    [ "$tab_count" = 1294 ] || fail "the default tab changed with append on: $TAB"
+    [ "$built_count" = "$EXPECT_APPEND_COUNT" ] \
+        || fail "the appended catalog has $built_count items, expected $EXPECT_APPEND_COUNT"
+    [ "$built_first" = chisel:chisel ] || fail "append moved the first item: $built_first"
+    [ "$built_second" = chisel:array/andesite ] || fail "append moved the second item: $built_second"
+    case ",$BUILT_FLINT," in
+        *",chisel:chisel,"*) ;;
+        *) fail "tabs_showing(minecraft:flint) does not list the edited chisel tab: ${BUILT_FLINT:--}" ;;
+    esac
+    [ "$search_count" = "$EXPECT_SEARCH" ] \
+        || fail "the appended Search catalog has $search_count items, expected $EXPECT_SEARCH"
+    [ "$search_chisel" = 1 ] || fail "append changed search chisel membership: $SEARCH"
+    [ "$search_andesite" = 1 ] || fail "append changed search andesite membership: $SEARCH"
+    if [ -n "$SHOT_DIR" ]; then
+        ctl wait 60
+        mkdir -p "$SHOT_DIR"
+        reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-append.png" 2>&1) || fail "could not take the Append edit frame: $reply"
+        echo "  frame: $SHOT_DIR/creative-catalog-append.png ($reply)"
+    fi
+    set_edit off "built 1294 first chisel:chisel"
+    read_built off
+    built_count=$(echo "$BUILT" | awk '{print $3}')
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    [ "$built_count" = 1294 ] || fail "off left the appended catalog at $built_count items, expected 1294"
+    [ "$search_count" = 3329 ] || fail "off left Search at $search_count items, expected 3329"
 
 else
     echo "== counterfactual: the same break with a stone pickaxe mines the block =="

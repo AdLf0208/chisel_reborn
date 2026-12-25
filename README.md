@@ -208,10 +208,11 @@ it from the jar (it fails loudly on a missing input, and `--check` proves every 
 The ladder, the in-game legs and the measured harness facts: [`VALIDATION.md`](VALIDATION.md).
 The creative-catalog readback `/chisel creativetabs` prints the tab list, the chisel tab's
 head/second/tail and the Search list's chisel membership to chat; the harness asserts those
-parsed lines (phase 79). The edit lane `/chisel creativetabedit <insert|after|remove|off>`
-pushes `CreativeTabEdit`s for the port's own tab through `edit_creative_mode_tab_contents`;
-the readback then shows the built catalog differing from the default by exactly the edit,
-and `tabs_showing` changing with it (phase 79b).
+parsed lines (phase 79). The edit lane `/chisel creativetabedit <insert|after|remove|append|searchafter|searchremove|searchappend|off>`
+pushes `CreativeTabEdit`s for the port's own tab or for `minecraft:search` through
+`edit_creative_mode_tab_contents`; the readback then shows the built catalog or the Search
+list differing from the default by exactly the edit, and `tabs_showing` changing with it
+(phases 79b–79d).
 The jar inventory, the conversion table's provenance and the upstream defects:
 [`FINDINGS.md`](FINDINGS.md). Scope, gaps, the coverage table and deviations:
 [`notes.md`](notes.md).

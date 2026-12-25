@@ -2102,10 +2102,14 @@ pub enum EditMode {
     InsertAfter,
     /// Remove the tab's first item.
     Remove,
+    /// Append the control stack at the end of the tab.
+    Append,
     /// Insert a distinct named stack after the chisel in Search only.
     SearchAfter,
     /// Remove that distinct named stack from Search only.
     SearchRemove,
+    /// Append that distinct named stack at the end of Search only.
+    SearchAppend,
 }
 
 impl EditMode {
@@ -2117,8 +2121,10 @@ impl EditMode {
             Self::InsertBefore => "insert",
             Self::InsertAfter => "after",
             Self::Remove => "remove",
+            Self::Append => "append",
             Self::SearchAfter => "searchafter",
             Self::SearchRemove => "searchremove",
+            Self::SearchAppend => "searchappend",
         }
     }
 }
@@ -2138,9 +2144,11 @@ pub fn edit_request(command: &str) -> Option<EditRequest> {
         Some("insert") => Some(EditRequest::Set(EditMode::InsertBefore)),
         Some("after") => Some(EditRequest::Set(EditMode::InsertAfter)),
         Some("remove") => Some(EditRequest::Set(EditMode::Remove)),
+        Some("append") => Some(EditRequest::Set(EditMode::Append)),
         Some("off") => Some(EditRequest::Set(EditMode::Off)),
         Some("searchafter") => Some(EditRequest::Set(EditMode::SearchAfter)),
         Some("searchremove") => Some(EditRequest::Set(EditMode::SearchRemove)),
+        Some("searchappend") => Some(EditRequest::Set(EditMode::SearchAppend)),
         Some(_) => None,
     }
 }
@@ -2160,10 +2168,14 @@ pub enum TabEdit {
     InsertAfter,
     /// Remove the tab's first item.
     Remove,
+    /// Append the control stack at the end of the tab.
+    Append,
     /// Insert a distinct named stack after the chisel in Search.
     SearchInsertAfter,
     /// Remove that distinct named stack from Search.
     SearchRemove,
+    /// Append that distinct named stack at the end of Search.
+    SearchAppend,
 }
 
 /// The Search tab's registry id, which the pin dispatches like any other tab.
@@ -2171,9 +2183,10 @@ pub const SEARCH_TAB: &str = "minecraft:search";
 
 /// The edit `mode` makes while `tab` is built, or None.
 ///
-/// Category modes edit only the port's own tab (`own_tab`) and Search modes only
-/// `minecraft:search`, so no other tab's contents change; the hook resolves the
-/// anchor and the inserted item itself. Off edits nothing.
+/// Category modes edit only the port's own tab (`own_tab`); `Append` edits both
+/// `own_tab` (the control stack) and `minecraft:search` (the distinct named stack);
+/// Search modes edit only `minecraft:search`, so no other tab's contents change;
+/// the hook resolves the anchor and the inserted item itself. Off edits nothing.
 #[must_use]
 pub fn tab_edit(mode: EditMode, tab: &str, own_tab: &str) -> Option<TabEdit> {
     if tab == own_tab {
@@ -2181,11 +2194,16 @@ pub fn tab_edit(mode: EditMode, tab: &str, own_tab: &str) -> Option<TabEdit> {
             EditMode::InsertBefore => Some(TabEdit::InsertBefore),
             EditMode::InsertAfter => Some(TabEdit::InsertAfter),
             EditMode::Remove => Some(TabEdit::Remove),
-            EditMode::Off | EditMode::SearchAfter | EditMode::SearchRemove => None,
+            EditMode::Append => Some(TabEdit::Append),
+            EditMode::Off
+            | EditMode::SearchAfter
+            | EditMode::SearchRemove
+            | EditMode::SearchAppend => None,
         };
     }
     if tab == SEARCH_TAB {
         return match mode {
+            EditMode::Append | EditMode::SearchAppend => Some(TabEdit::SearchAppend),
             EditMode::SearchAfter => Some(TabEdit::SearchInsertAfter),
             EditMode::SearchRemove => Some(TabEdit::SearchRemove),
             EditMode::Off | EditMode::InsertBefore | EditMode::InsertAfter | EditMode::Remove => {
@@ -6665,6 +6683,46 @@ mod tests {
                 "another tab must never be edited"
             );
         }
+    }
+
+    /// The Append mode pushes a control stack at the end of the chisel tab and a distinct
+    /// named stack at the end of Search, and never edits another tab.
+    #[test]
+    fn the_append_edit_lane_edits_only_the_own_tab_and_search() {
+        let own = "chisel:chisel";
+        let search = "minecraft:search";
+        assert_eq!(
+            edit_request("chisel creativetabedit append"),
+            Some(EditRequest::Set(EditMode::Append))
+        );
+        assert_eq!(edit_reply(EditMode::Append), "chisel:creative edit append");
+        assert_eq!(tab_edit(EditMode::Append, own, own), Some(TabEdit::Append));
+        assert_eq!(
+            tab_edit(EditMode::Append, search, own),
+            Some(TabEdit::SearchAppend)
+        );
+        assert_eq!(
+            tab_edit(EditMode::Append, "minecraft:functional_blocks", own),
+            None,
+            "another tab must never be edited"
+        );
+        assert_eq!(
+            edit_request("chisel creativetabedit searchappend"),
+            Some(EditRequest::Set(EditMode::SearchAppend))
+        );
+        assert_eq!(
+            edit_reply(EditMode::SearchAppend),
+            "chisel:creative edit searchappend"
+        );
+        assert_eq!(
+            tab_edit(EditMode::SearchAppend, search, own),
+            Some(TabEdit::SearchAppend)
+        );
+        assert_eq!(
+            tab_edit(EditMode::SearchAppend, own, own),
+            None,
+            "the Search append lane must never edit the category tab"
+        );
     }
 
     /// Every carried item model's `chisel:` parent is a carried block model: the weighted

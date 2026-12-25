@@ -14085,6 +14085,22 @@ Visual: screenshots read-open 29 frame(s), sha256 2945a380ba10446ab49f8de13646b0
 
 CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; run 51673699326 dispatched via the manual template form on test/github-actions-chisel; GH queued with no eligible alternate backend: sengi circuit-open, groundbox quota-exhausted, circle token invalid, cloudflare ineligible); single backend: no other backend tried
 
+### Cloudflare release validation (0.2.73)
+
+## Cloudflare release validation (0.2.73)
+
+Published by `python3 var/autopilot/publish.py chisel 0.2.73` -> **PR #3971**
+(https://github.com/horizon-rust/horizon-mods/pull/3971), version list
+`['0.2.73', '0.2.72', '0.2.70', …]`, asset `chisel.hmod` 3,782,868 B sha256
+`b5149091aae83fd4b174fa5404ec7f8edcdd9a09579aea9806719138f1b18a2a`.
+`ports/tools/cf-slice.sh validate-release chisel 0.2.73`:
+
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=chisel version=0.2.73 build=dfb0b053-00a4-4c55-a8a6-9b739dde47f0 trigger=push_event outcome=success version_id=0d052b20-5bcc-410e-9af2-4f50cc2535b7 sha256=b5149091aae83fd4b174fa5404ec7f8edcdd9a09579aea9806719138f1b18a2a size=3782868
+BUILD_UUID=dfb0b053-00a4-4c55-a8a6-9b739dde47f0
+VERSION_ID=0d052b20-5bcc-410e-9af2-4f50cc2535b7
+LIVE_VALIDATION=PASS mod=chisel version=0.2.73 sha256=b5149091aae83fd4b174fa5404ec7f8edcdd9a09579aea9806719138f1b18a2a size_bytes=3782868
+EXIT:0
+
 ## Next slice
 
 - Family: **the remaining `CreativeTabEdit::Append` mode** on the port's own tab and
