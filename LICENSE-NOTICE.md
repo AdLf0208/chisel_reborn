@@ -38,6 +38,9 @@ also the canonical text from <https://www.gnu.org/licenses/old-licenses/gpl-2.0.
 ## Authors of the port
 
 The Rust code and the content conversion were written for this campaign; the assets,
-models, blockstates and names are the original mod's and remain under GPL-2.0-only. The
-port keeps the original's licence, gives the original authors credit, and makes no claim of
-endorsement by them.
+models, blockstates and names are the original mod's and remain under GPL-2.0-only, except
+the four pillar textures `assets/chisel/textures/block/pillar/{blackstone,blackstone_top,
+nether_brick,nether_brick_top}.png`, which are the port's own original drawings generated
+by `tools/gen_assets.py` (replacing jar textures that were derived from Minecraft's
+textures) and are licensed under the same GPL-2.0-only. The port keeps the original's
+licence, gives the original authors credit, and makes no claim of endorsement by them.
