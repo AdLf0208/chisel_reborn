@@ -212,7 +212,8 @@ parsed lines (phase 79). The edit lane `/chisel creativetabedit <insert|after|re
 pushes `CreativeTabEdit`s for the port's own tab or for `minecraft:search` through
 `edit_creative_mode_tab_contents`; the readback then shows the built catalog or the Search
 list differing from the default by exactly the edit, and `tabs_showing` changing with it
-(phases 79b–79d).
+(phases 79b–79e); `searchappend` is the standalone Search-only append (Search 3329 → 3330,
+the chisel tab's built/default counts stay 1294), restored by `searchremove` or `off`.
 The jar inventory, the conversion table's provenance and the upstream defects:
 [`FINDINGS.md`](FINDINGS.md). Scope, gaps, the coverage table and deviations:
 [`notes.md`](notes.md).

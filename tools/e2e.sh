@@ -409,6 +409,7 @@
 # SELFTEST=creativetabedit flips only the edit lane's inserted-tab count (phase 79b).
 # SELFTEST=creativetabsearchedit flips only the Search edit lane's item count (phase 79c).
 # SELFTEST=creativetabappend flips only the Append edit lane's item count (phase 79d).
+# SELFTEST=creativetabsearchappend flips only the standalone Search Append lane's item count (phase 79e).
 # Any of them must FAIL: the proof the scenario can fail.
 
 set -euo pipefail
@@ -924,6 +925,15 @@ EXPECT_SEARCH_ASSERT=3330
 if [ "$SELFTEST" = creativetabsearchedit ]; then
     echo "(selftest: must fail) asserting the Search catalog kept the default item count)"
     EXPECT_SEARCH_ASSERT=3329
+fi
+# Phase 79e's expected Search list size after the standalone `searchappend` mode:
+# 3329 -> 3330. The wait loop always waits for the real 3330 catalog, while the
+# selftest flips only the asserted value to 3329 so the inversion fails on the
+# real edit rather than matching the baseline early.
+EXPECT_SEARCH_APPEND_ASSERT=3330
+if [ "$SELFTEST" = creativetabsearchappend ]; then
+    echo "(selftest: must fail) asserting the standalone Search Append kept the default item count)"
+    EXPECT_SEARCH_APPEND_ASSERT=3329
 fi
 # Phase 78's expected `heard` delta for one conversion, flipped by the sound selftest only.
 EXPECT_SOUND=1
@@ -5797,6 +5807,7 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
         # Let the client reload's overlay fade out (2 s after apply) so the frame is
         # the chat HUD with this insert readback's lines, not the loading overlay.
         ctl wait 60
+        sleep 4
         mkdir -p "$SHOT_DIR"
         reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-edit.png" 2>&1) || fail "could not take the edit-lane frame: $reply"
         echo "  frame: $SHOT_DIR/creative-catalog-edit.png ($reply)"
@@ -5823,6 +5834,7 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
     [ "$built_first" = chisel:chisel ] || fail "the off catalog starts with $built_first"
     if [ -n "$SHOT_DIR" ]; then
         ctl wait 60
+        sleep 4
         mkdir -p "$SHOT_DIR"
         reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-edit-off.png" 2>&1) || fail "could not take the edit-lane off frame: $reply"
         echo "  frame: $SHOT_DIR/creative-catalog-edit-off.png ($reply)"
@@ -5867,6 +5879,7 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
         # The reload overlay fades out 2 s after apply, so this frame is the chat HUD
         # with the searchafter readback's lines.
         ctl wait 60
+        sleep 4
         mkdir -p "$SHOT_DIR"
         reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-searchedit.png" 2>&1) || fail "could not take the Search edit frame: $reply"
         echo "  frame: $SHOT_DIR/creative-catalog-searchedit.png ($reply)"
@@ -5912,6 +5925,7 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
     [ "$search_andesite" = 1 ] || fail "append changed search andesite membership: $SEARCH"
     if [ -n "$SHOT_DIR" ]; then
         ctl wait 60
+        sleep 4
         mkdir -p "$SHOT_DIR"
         reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-append.png" 2>&1) || fail "could not take the Append edit frame: $reply"
         echo "  frame: $SHOT_DIR/creative-catalog-append.png ($reply)"
@@ -5922,6 +5936,47 @@ if [ "$COUNTERFACTUAL" = 0 ]; then
     search_count=$(echo "$SEARCH" | awk '{print $3}')
     [ "$built_count" = 1294 ] || fail "off left the appended catalog at $built_count items, expected 1294"
     [ "$search_count" = 3329 ] || fail "off left Search at $search_count items, expected 3329"
+
+    echo "== phase 79e: the standalone Search Append edit lane =="
+    # `searchappend` pushes the distinct named stack at the end of Search only:
+    # Search grows 3329 -> 3330 while the chisel tab's built/default counts stay 1294
+    # (unlike `append`, which also appends a control stack to the chisel tab).
+    set_edit off "built 1294 first chisel:chisel"
+    read_built off
+    [ "$(echo "$SEARCH" | awk '{print $3}')" = 3329 ] \
+        || fail "the Search Append baseline has $(echo "$SEARCH" | awk '{print $3}') items, expected 3329"
+    set_edit_search searchappend "chisel:creative search 3330 chisel 1 andesite 1"
+    read_built searchappend
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    search_chisel=$(echo "$SEARCH" | awk '{print $5}')
+    search_andesite=$(echo "$SEARCH" | awk '{print $7}')
+    built_count=$(echo "$BUILT" | awk '{print $3}')
+    tab_count=$(echo "$TAB" | awk '{print $3}')
+    [ "$search_count" = "$EXPECT_SEARCH_APPEND_ASSERT" ] \
+        || fail "the standalone Search append has $search_count items, expected $EXPECT_SEARCH_APPEND_ASSERT"
+    [ "$search_chisel" = 1 ] || fail "searchappend changed search chisel membership: $SEARCH"
+    [ "$search_andesite" = 1 ] || fail "searchappend changed search andesite membership: $SEARCH"
+    [ "$built_count" = 1294 ] || fail "searchappend changed the chisel tab's built count: $BUILT"
+    [ "$tab_count" = 1294 ] || fail "searchappend changed the default tab count: $TAB"
+    if [ -n "$SHOT_DIR" ]; then
+        ctl wait 60
+        sleep 4
+        mkdir -p "$SHOT_DIR"
+        reply=$(ctl screenshot "$SHOT_DIR/creative-catalog-searchappend.png" 2>&1) \
+            || fail "could not take the standalone Search Append frame: $reply"
+        echo "  frame: $SHOT_DIR/creative-catalog-searchappend.png ($reply)"
+    fi
+    set_edit_search searchremove "chisel:creative search 3329 chisel 1 andesite 1"
+    read_built searchremove
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    [ "$search_count" = 3329 ] || fail "searchremove left $search_count items, expected 3329"
+    [ "$(echo "$BUILT" | awk '{print $3}')" = 1294 ] || fail "searchremove changed the chisel tab: $BUILT"
+    set_edit off "built 1294 first chisel:chisel"
+    read_built off
+    search_count=$(echo "$SEARCH" | awk '{print $3}')
+    built_count=$(echo "$BUILT" | awk '{print $3}')
+    [ "$search_count" = 3329 ] || fail "off left Search at $search_count items, expected 3329"
+    [ "$built_count" = 1294 ] || fail "off left the chisel tab at $built_count items, expected 1294"
 
 else
     echo "== counterfactual: the same break with a stone pickaxe mines the block =="

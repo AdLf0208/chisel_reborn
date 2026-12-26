@@ -14113,3 +14113,294 @@ EXIT:0
   (the appended flint is last, not first) and `search 3330 chisel 1 andesite 1`, while
   `tab 1294` stays; `/chisel creativetabedit off` restores `built 1294` and `search 3329`;
   a `SELFTEST=creativetabappend` leg flips the expected `built` count to `1294` (`EXIT:1`).
+
+## Slice 82 - the creative-tab Append edit lane (0.2.74)
+
+### Gate and plan
+
+- Scoped goal: this file's tail `## Next slice`, quoted verbatim: "Family: **the remaining
+  `CreativeTabEdit::Append` mode** on the port's own tab and `minecraft:search`, the one edit
+  variant of `CreativeTabEdit` the lane has not exercised yet (`item/creative_tabs.rs:92`,
+  `creative.rs:1249-1291`). Tier fit: `logic` (one more mode in the existing edit lane). Append
+  pushes the control stack (`minecraft:flint`) at the end of the chisel tab and the distinct
+  named stack at the end of Search. In-game assertion: `/chisel creativetabedit append` then
+  F3+T, and `/chisel creativetabs` prints `built 1295 first chisel:chisel second
+  chisel:array/andesite` and `search 3330 chisel 1 andesite 1`, while `tab 1294` stays;
+  `/chisel creativetabedit off` restores `built 1294` and `search 3329`; a
+  `SELFTEST=creativetabappend` leg flips the expected `built` count to `1294` (`EXIT:1`)."
+- `licence-gate.py chisel` exit 0 (GPL-2.0-only, rank 1); `dispatch-gate.py chisel` exit 0
+  (OURS on main: publish an Update). Registry `main` head **0.2.73** sha256 `b5149091...`,
+  no open `submit/chisel-*` PR -> **0.2.74 unused**; manifest already at `ee172b7` /
+  `4b21053b`, game `26.4.1` (no recut needed, no double bump). Pre-edit harness check:
+  `tools/e2e.sh` already captures frames in the default leg (`--offscreen`, `SHOT_DIR`,
+  `ctl screenshot`).
+- Pin cites: `ports/_shared/sdk/ee172b7/api-source/crates/horizon-mod-vocab/src/item/
+  creative_tabs.rs:92-97` (`CreativeTabEdit::Append { stack }`), `ports/_shared/pins/
+  horizon-ee172b7/crates/horizon-client/src/creative.rs:111-146,1249-1291`.
+- TDD red: **51681418916** (`test/github-actions-chisel` @ `ae12b94`, push-triggered):
+  `fmt` `EXIT:0`, `cargo test` `EXIT:101` (7 `E0599` on the missing `EditMode::Append` /
+  `TabEdit::Append` / `SearchAppend` variants), e2e skipped (needs: ladder). Log:
+  `../_shared/evidence/chisel/slice82-test-red.log`.
+- Two intermediate ladder reds fixed at root cause before green: **51683095387** (unit assertion
+  `tab_edit(EditMode::Append, "minecraft:search", own)` returned `None` because the Search arm
+  omitted `EditMode::Append`; fixed in `runtime.rs` to map `Append` to `SearchAppend` on Search,
+  per the proposal's `search 3330` assertion), and **51687297845** (`fmt` `EXIT:1`, one match
+  arm formatted as rustfmt requires).
+
+### What changed (0.2.74)
+
+- `src/runtime.rs`: `EditMode::{Append,SearchAppend}` (`append`, `searchappend`), `TabEdit::{
+  Append,SearchAppend}`, `edit_request`/`edit_reply`, and `tab_edit` dispatching `Append` to
+  `TabEdit::Append` on the chisel tab and `TabEdit::SearchAppend` on `minecraft:search`,
+  `SearchAppend` to `minecraft:search` only; 1 new test (236 total).
+- `src/lib.rs`: `control_stack(host)` helper and `CreativeTabEdit::Append` pushes - a plain
+  `minecraft:flint` for the chisel tab, and `SEARCH_EDIT_STACK` (the distinct named flint) for
+  Search, so Search never deduplicates against vanilla flint and `chisel 1 andesite 1` stays.
+- `tools/e2e.sh`: `EXPECT_APPEND_COUNT` (1295, flipped to 1294 by
+  `SELFTEST=creativetabappend`), phase 79d asserting `/chisel creativetabedit append` after
+  F3+T -> `built 1295 first chisel:chisel second chisel:array/andesite` (the appended flint is
+  last, not first), `search 3330 chisel 1 andesite 1`, `tab 1294` unchanged,
+  `tabs_showing(minecraft:flint)` listing the chisel tab, `off` restoring `built 1294` and
+  `search 3329`, and `creative-catalog-append.png` captured in the same default leg.
+- `horizon-mod.toml` / `Cargo.toml`: version **0.2.74**; `README.md`: edit-lane mode list.
+
+### Ladder and hosted proof (run 51691645930)
+
+`ROUTE_DECISION backend=github kind=full run=51691645930 runner_label=ubuntu-24.04` (GH queued
+under the 40-agent load with no eligible alternate backend: Sengi circuit-open, Groundbox
+quota-exhausted, CircleCI token suspended, Cloudflare ineligible; dispatched with
+`GHSLICE_ADMISSION_BYPASS=1` against a local admission backlog of 21-26 queued records while
+actual running jobs were 13-14/20). fmt `EXIT:0`; clippy `EXIT:0`, **0 warnings**; unit
+`test result: ok. 236 passed; 0 failed` `EXIT:0`; package x2 `BUILD_CMP=identical`, both
+`2e462f4c1d778fcbaa45b3b078da0f43dc0835a8c731ac16dcdafccdc12f49fe`; check
+`chisel 0.2.74 (native-mod, format native-1/ee172b7.../4b21053b..., for 26.4.1)`
+`CHECK_EXIT=0`; fits `ee172b7  made for` `FITS_EXIT=0`; native build `EXIT:0`; default e2e
+`PASS:` + `EXIT:0`; inverted `SELFTEST=creativetabappend`
+`FAIL: the appended catalog has 1295 items, expected 1294` + `EXIT:1`;
+`SHOT_GATE=PASS run=51691645930 mod=chisel frames=30`.
+
+```
+  append: chisel:creative tab 1294 first chisel:chisel second chisel:array/andesite last chisel:zag/deepslate
+  append: chisel:creative built 1295 first chisel:chisel second chisel:array/andesite
+  append: built showing chisel:chisel minecraft:search,chisel:chisel flint minecraft:search,minecraft:ingredients,chisel:chisel (chisel:creative editlane append runs 13)
+  append: chisel:creative search 3330 chisel 1 andesite 1
+  off: chisel:creative built 1294 first chisel:chisel second chisel:array/andesite
+  off: chisel:creative search 3329 chisel 1 andesite 1
+```
+
+Inverted leg (`e2e-hosted-selftest-51691645930.log`): `(selftest: must fail) asserting the
+appended catalog kept the default item count` / `FAIL: the appended catalog has 1295 items,
+expected 1294` / `EXIT:1`.
+
+**Package (0.2.74):** `chisel.hmod`, **3,783,292 B**, SHA-256
+`2e462f4c1d778fcbaa45b3b078da0f43dc0835a8c731ac16dcdafccdc12f49fe`, deployed by
+`gh-slice.sh mirror` from `hmod-package-51691645930`; `verify-sdk-package.py chisel` 1/1.
+
+### Vision
+
+Thirty frames captured in the default leg and mirrored to
+`../_shared/evidence/chisel/shots-51691645930/`; every one read open against its phase's parsed
+readback. `creative-catalog-append.png` shows the chat HUD with `chisel:creative editlane
+append runs 13`, `built showing minecraft:flint minecraft:search,minecraft:ingredients,
+chisel:chisel` and `chisel:creative search 3330 chisel 1 andesite 1`;
+`creative-catalog-searchedit.png` shows `searchafter runs 9` and `search 3330`;
+`creative-catalog-edit.png`, `creative-catalog-edit-off.png`, `creative-catalog.png`,
+`creative-tab.png`, `translations-es_mx.png` and the 22 family/tool-tag frames match their
+phases. Verdict MATCH for all 30, with the sha256 hashes in
+`../_shared/evidence/chisel/slice82-visual-verdict-51691645930.txt`; PNGs deleted afterwards.
+
+### Coverage (this slice, against the jar)
+
+| family (in the jar) | status |
+|---|---|
+| the sixty-five material families, conversion rule, bundle lock, tool tags, `es_mx`, sound, creative catalog readback | **tested** - unchanged phases |
+| `edit_creative_mode_tab_contents` category lane (`InsertBefore`/`InsertAfter`/`Remove`/`off`) | **tested** - unchanged phase 79b |
+| `edit_creative_mode_tab_contents` Search lane (`InsertAfter`/`Remove`/`off` on `minecraft:search`) | **tested** - unchanged phase 79c |
+| **`edit_creative_mode_tab_contents` Append lane (`Append` on the chisel tab + `SearchAppend` on `minecraft:search`)** | **tested** - phase 79d: `built 1295 first chisel:chisel second chisel:array/andesite`, `search 3330 chisel 1 andesite 1`, `tab 1294` unchanged, `tabs_showing(flint)` lists the chisel tab, `off` restores `built 1294`/`search 3329`, `SELFTEST=creativetabappend` `EXIT:1`, frame read open |
+| `SearchAppend` as a standalone Search-only mode (`searchappend`) | **coded, not asserted in game** - 1 runtime test; next lane |
+| CTM / the 1.21.1 custom GUI | unchanged verdicts (no CTM loader; GUI mapped to the bundle UI) |
+
+### Changelog (0.2.74)
+
+> **0.2.74 - the creative-tab Append edit lane.** Slice 82 adds the remaining
+> `CreativeTabEdit::Append` mode on the port's own tab and `minecraft:search`, behind
+> `/chisel creativetabedit append` (plus a Search-only `searchappend` mode): a plain
+> `minecraft:flint` control stack is appended at the end of the chisel tab and a distinct named
+> flint stack at the end of Search, with `off` (default) leaving the declared catalog
+> untouched. Hosted proof (run 51691645930, pin ee172b7 / game 26.4.1): fmt/clippy (0 warnings)
+> /236 unit tests `EXIT:0`, package x2 byte-identical (3,783,292 B, sha256
+> `2e462f4c1d778fcbaa45b3b078da0f43dc0835a8c731ac16dcdafccdc12f49fe`), check/fits `EXIT:0`,
+> default e2e `PASS` + `EXIT:0`, inverted `SELFTEST=creativetabappend` `FAIL` + `EXIT:1`,
+> `SHOT_GATE=PASS` (30 frames read-open, verdict MATCH, PNGs deleted). Phase 79d reads
+> `built 1295 first chisel:chisel second chisel:array/andesite` and `search 3330 chisel 1
+> andesite 1` while `tab 1294` stays, and `off` restores `built 1294` / `search 3329`.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 30 frame(s), sha256 97b64526f9b4a23e8d4590b5d29981d8843d7c26969a759afba414b9f1c0f9fe 66c97551376a8aeb9d316cd2a0c94c0ddc0421223897fc1cccdc660448eeb54e 325f6babd8b9ab5a4999a8fd26d0c3f6f86734a467850c6e87989a7665974aad 2bf8af5e3915497ba46f3452522a07f52280177c3ddad4b50d364d9cd18dc3b6 0333b9aaa522a974d0f9c8575da788befcc23ade8d28f50e517d6c97343648c2 4fd724854998dcb05b4ec6c1d0ff387a0b26f9d2ab22b4b757560ba0753aac36 ea914cf5ccd14f0b7e22a8e1064cfb8c4e71c80cdfcf852afdd745590e5b98bd 8973c29714a0d97fb357b67010510d5ee7c861eefa7a49d002fabb9083dc2f81 3c2be48d7b814d7e9c14f6a9e6301f43e162b0ce26caa19a02b20d3eda62132e ba9d7176ac40e0a4f84333c509c6a319f53e6863a44a2beff4e609c38c75ffa4 a1ec9b69c14c5fcd820426db351b3b73074517e1b7fb452b8b1cf43e5b611edd 44c5241ed49cc767b6605648bc0632293d94a301c0f9a1354dfc88edca8233cf 64605c5f074b23c98bb43f9cf3fab4ebc5cd3741eb88fdc1bcf764092a49f5c4 03cd14ee285c5b9d870c13c0bc33df78acfe60a42422e46c683e6987aefd8a9d 418d4265a2a5a7b11c600cbd3016522a0cba8d22fc2da00d184338df73359be3 7e3571709e5634e860ad7de472191e3835041a9acccd678cea51fc58de390fe1 d5e4f0df27474e990b1765fd44ea6132e1ad2e103fc5609aae2580450b83ab02 58322d23989c9464dd8d21eff55f47bc2aa6b6cddf6d0a4bd19149c7b73fcbde 6471a8ad9acd826a4282b9aa20cf8ccd67d65134cb92fb1c7c6fd89c3e5e5481 4f49e8c2970f63009e68f4793978c038483033ff1396b2c9f9c8c215f18e0017 b91384dec521abf6ab910bf62b1d99aa4839cb4c865a1542b81f1c70142444e3 27b8dc16533ac5b671787a071f7f2dbc45a446d0e750214dbbec6ec595ac9a88 a82c0b1b689207a2f979b4ddd7d87d08d23311ffdd830bbe1206126e2ba3f017 568b418c93fd98168fc27aec6780a6fa3e488b94bd66ee4e60aa0eb3e5c07fe0 7fffbfee9b9eb82f3993a227df5e3eb657221f7f75f2e9af71260555fdb47a9e 1d66ac6b673c699747111e5b164b34393051364c27c0bf8b574f395ed3856468 71fa0c4f9241eaa045267998ea6b0e858450a38e497638c3eeeb96ee72b4b321 2564222190975ce7d56dd72ade1d238f3ec7729bc1998bc6ed65872fe90f8abf 4a8d8344dc39d841670277d96be33543ee5870fbc2b1cb8dbd3781e6ae1bf978 e018d622ca2cc4544e82a0f99ddcfdf6dcda9353613730a7fd51da303ccc7fc9, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full run=51691645930 runner_label=ubuntu-24.04; GH queued under 40-agent load with GHSLICE_ADMISSION_BYPASS=1 against local admission backlog 21-26 while running jobs were 13-14/20; no other backend eligible: Sengi circuit-open, Groundbox quota-exhausted, CircleCI token suspended, Cloudflare ineligible); single backend: no other backend tried
+
+### Cloudflare release validation (0.2.74)
+
+Published by `python3 var/autopilot/publish.py chisel 0.2.74` -> **PR #4013**
+(https://github.com/horizon-rust/horizon-mods/pull/4013), version list
+`['0.2.74', '0.2.73', '0.2.72', ...]`, asset `chisel.hmod` 3,783,292 B sha256
+`2e462f4c1d778fcbaa45b3b078da0f43dc0835a8c731ac16dcdafccdc12f49fe`.
+`ports/tools/cf-slice.sh validate-release chisel 0.2.74`:
+
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=chisel version=0.2.74 build=63b1901e-d210-48a2-9006-f2c34cb7d044 trigger=push_event outcome=success version_id=4210fa7d-79a5-4c72-b8bb-ccbd9bd2cfa7 sha256=2e462f4c1d778fcbaa45b3b078da0f43dc0835a8c731ac16dcdafccdc12f49fe size=3783292
+BUILD_UUID=63b1901e-d210-48a2-9006-f2c34cb7d044
+VERSION_ID=4210fa7d-79a5-4c72-b8bb-ccbd9bd2cfa7
+LIVE_VALIDATION=PASS mod=chisel version=0.2.74 sha256=2e462f4c1d778fcbaa45b3b078da0f43dc0835a8c731ac16dcdafccdc12f49fe size_bytes=3783292
+EXIT:0
+
+## Next slice
+
+- Family: **the standalone `SearchAppend` edit mode** (`/chisel creativetabedit searchappend`),
+  the one edit mode this slice coded and unit-tested but did not assert in game: `Append` of
+  the distinct named stack on `minecraft:search` only, with `SearchRemove` restoring the
+  default Search list. Tier fit: `logic` (one more mode in the existing edit lane).
+- In-game assertion that would prove it: `/chisel creativetabedit searchappend` then F3+T, and
+  `/chisel creativetabs` prints `search 3330 chisel 1 andesite 1` while `built 1294` and
+  `tab 1294` stay (no item appended to the chisel tab, unlike `append`); `/chisel creativetabedit
+  searchremove` restores `search 3329`; a `SELFTEST=creativetabsearchappend` leg flips the
+  expected Search count to `3329` (`EXIT:1`).
+
+## Slice 83 - the standalone SearchAppend edit lane (0.2.75)
+
+### Gate and plan
+
+- Scoped goal: this file's tail `## Next slice` (0.2.74), quoted verbatim: "Family: **the
+  standalone `SearchAppend` edit mode** (`/chisel creativetabedit searchappend`), the one edit
+  mode this slice coded and unit-tested but did not assert in game: `Append` of the distinct
+  named stack on `minecraft:search` only, with `SearchRemove` restoring the default Search
+  list. Tier fit: `logic` (one more mode in the existing edit lane). In-game assertion: `/chisel
+  creativetabedit searchappend` then F3+T, and `/chisel creativetabs` prints `search 3330 chisel
+  1 andesite 1` while `built 1294` and `tab 1294` stay (no item appended to the chisel tab,
+  unlike `append`); `/chisel creativetabedit searchremove` restores `search 3329`; a
+  `SELFTEST=creativetabsearchappend` leg flips the expected Search count to `3329` (`EXIT:1`)."
+- `licence-gate.py chisel` exit 0 (`chisel: GPL-2.0-only  status=ported -> dispatchable`);
+  `dispatch-gate.py chisel` exit 0 (`OURS on main (status=ported): publish an Update, never an
+  Add`); `precheck-mod.py chisel` exit 0 (already ported, continuation slice). Registry `main`
+  head **0.2.74** sha256 `2e462f4c...`; no open `submit/chisel-*` PR -> **0.2.75 unused**.
+  Manifest already at `ee172b7` / `4b21053b`, game `26.4.1`; the prior session bumped the
+  version to **0.2.75** and built the package before the model usage limit cut it off.
+- Pre-edit harness check: `tools/e2e.sh` already captures frames in the default leg
+  (`--offscreen`, `SHOT_DIR`, `ctl screenshot`).
+
+### What changed (0.2.75)
+
+- `src/runtime.rs` / `src/lib.rs`: the standalone `SearchAppend` mode itself was already
+  implemented and shipped in 0.2.74 (`runtime.rs:2105-2220`, unit test `runtime.rs:6702-6722`,
+  `lib.rs:354`); this slice adds its **in-game assertion**. `src/lib.rs`'s doc comment now
+  lists all edit modes (`insert|after|remove|append|searchafter|searchremove|searchappend|off`);
+  `README.md`'s edit-lane paragraph documents `searchappend` (phases 79b-79e).
+- `tools/e2e.sh`: phase **79e** asserts `/chisel creativetabedit searchappend` after F3+T ->
+  `chisel:creative search 3330 chisel 1 andesite 1` with `search` membership `chisel 1
+  andesite 1` and the chisel tab's `built 1294` / `tab 1294` unchanged; `searchremove` restores
+  `search 3329`; `off` restores `search 3329`/`built 1294`; `SELFTEST=creativetabsearchappend`
+  flips only the asserted Search count to 3329; `creative-catalog-searchappend.png` is captured
+  in the same default leg.
+- `tools/e2e.sh` capture race fixed: the F3+T reload overlay fades on wall-clock time while
+  `ctl wait 60` is server ticks, so run **51760032076** captured `creative-catalog-searchappend.png`
+  as the loading overlay (no HUD visible on read-open). Added `sleep 4` after the 60-tick settle
+  in the five edit-lane frame blocks; the rerun **51888093141** shows the chat HUD.
+- `horizon-mod.toml` / `Cargo.toml`: version **0.2.75**.
+
+### Ladder and hosted proof
+
+- **Run 51888093141** (`test/github-actions-chisel` @ `fd97426539c8d5f0c499916afcfe962c1e5746a0`,
+  `ROUTE_DECISION backend=github kind=full run=51888093141 runner_label=ubuntu-24.04`,
+  availability-aware routing: github 0/20 vs sengi 0/8 tie -> sha256(chisel:full)%2=0 -> github;
+  groundbox quota-exhausted, circle token invalid/suspended, cloudflare ineligible):
+  conclusion **success**, ladder + e2e both success. fmt `EXIT:0`; clippy `EXIT:0` (**0
+  warnings**); unit `test result: ok. 236 passed; 0 failed` `EXIT:0`; package build x2
+  `BUILD_CMP=identical`, both `848ec963514994729070afaabbca5e191709fa5eb3dc0145a64b4e0dcaca7f29`;
+  check `chisel 0.2.75 (native-mod, format native-1/ee172b7.../4b21053b..., for 26.4.1)`
+  `CHECK_EXIT=0`; fits `ee172b7  made for` `FITS_EXIT=0`; native build `EXIT:0`; default e2e
+  `PASS:` + `EXIT:0`; inverted generic `SELFTEST=1` `FAIL: the chisel left chisel:braid/andesite,
+  expected chisel:array/andesite` + `EXIT:1`; `SHOT_GATE=PASS run=51888093141 mod=chisel frames=31`.
+- **Run 51760032076** (same package sha `848ec963...`, prior session, targeted selftest):
+  default e2e `PASS:` + `EXIT:0`; inverted `SELFTEST=creativetabsearchappend`
+  `FAIL: the standalone Search append has 3330 items, expected 3329` + `EXIT:1`; its
+  `creative-catalog-searchappend.png` was the reload overlay, which motivated the `sleep 4`
+  capture fix and rerun 51888093141 (same package bytes).
+
+Phase 79e parsed lines (`e2e-hosted-51888093141.log`):
+```
+  searchappend: chisel:creative tab 1294 first chisel:chisel second chisel:array/andesite last chisel:zag/deepslate
+  searchappend: chisel:creative built 1294 first chisel:chisel second chisel:array/andesite
+  searchappend: built showing chisel:chisel minecraft:search,chisel:chisel flint minecraft:search,minecraft:ingredients (chisel:creative editlane searchappend runs 15)
+  searchappend: chisel:creative search 3330 chisel 1 andesite 1
+  searchremove: chisel:creative search 3329 chisel 1 andesite 1
+  off: chisel:creative search 3329 chisel 1 andesite 1
+```
+Inverted leg (`e2e-hosted-selftest-51760032076.log`): `(selftest: must fail) asserting the
+standalone Search Append kept the default item count)` / `FAIL: the standalone Search append has
+3330 items, expected 3329` / `EXIT:1`.
+
+**Package (0.2.75):** `chisel.hmod`, **3,783,430 B**, SHA-256
+`848ec963514994729070afaabbca5e191709fa5eb3dc0145a64b4e0dcaca7f29`, deployed by
+`gh-slice.sh mirror` from `hmod-package-51888093141`; `verify-sdk-package.py chisel` 1/1
+(236 tests, 0 clippy warnings).
+
+### Vision
+
+Thirty-one frames captured in the default leg of run 51888093141 and mirrored to
+`../_shared/evidence/chisel/shots-51888093141/`; every one read open against its phase's parsed
+readback. `creative-catalog-searchappend.png` shows the chat HUD with `chisel:creative editlane
+searchappend runs 15` and `chisel:creative search 3330 chisel 1 andesite 1` while the tab stays
+1294; `creative-catalog-append.png`, `creative-catalog-searchedit.png`,
+`creative-catalog-edit.png`, `creative-catalog-edit-off.png`, `creative-catalog.png`,
+`creative-tab.png`, `translations-es_mx.png` and the 23 family/tool-tag frames match their
+phases. Verdict MATCH for all 31, recorded with the sha256 hashes in
+`../_shared/evidence/chisel/slice83-visual-verdict-51888093141.txt`; PNGs deleted afterwards.
+
+### Coverage (this slice, against the jar)
+
+| family (in the jar) | status |
+|---|---|
+| the sixty-five material families, conversion rule, bundle lock, tool tags, `es_mx`, sound, creative catalog readback | **tested** - unchanged phases |
+| `edit_creative_mode_tab_contents` category lane (`InsertBefore`/`InsertAfter`/`Remove`/`off`) | **tested** - unchanged phase 79b |
+| `edit_creative_mode_tab_contents` Search lane (`InsertAfter`/`Remove`/`off` on `minecraft:search`) | **tested** - unchanged phase 79c |
+| `edit_creative_mode_tab_contents` Append lane (`Append` on the chisel tab + `SearchAppend` on `minecraft:search`) | **tested** - unchanged phase 79d |
+| **standalone `SearchAppend` mode (`/chisel creativetabedit searchappend`)** | **tested** - phase 79e: `search 3330 chisel 1 andesite 1`, `built 1294`, `tab 1294`, `searchremove`/`off` back to 3329, `SELFTEST=creativetabsearchappend` `EXIT:1`, frame read open |
+| CTM / the 1.21.1 custom GUI | unchanged verdicts (no CTM loader; GUI mapped to the bundle UI) |
+
+### Changelog (0.2.75)
+
+> **0.2.75 - the standalone SearchAppend edit lane proven in game.** Slice 83 asserts the
+> Search-only `searchappend` edit mode (`/chisel creativetabedit searchappend`): Search grows
+> 3329 -> 3330 with `chisel 1 andesite 1` membership kept, while the chisel tab's built/default
+> counts stay 1294; `searchremove`/`off` restore 3329. Hosted proof (run 51888093141, pin
+> ee172b7 / game 26.4.1): fmt/clippy (0 warnings)/236 unit tests `EXIT:0`, package x2
+> byte-identical (3,783,430 B, sha256
+> `848ec963514994729070afaabbca5e191709fa5eb3dc0145a64b4e0dcaca7f29`), check/fits `EXIT:0`,
+> default e2e `PASS` + `EXIT:0`, inverted `SELFTEST=creativetabsearchappend` `FAIL` + `EXIT:1`
+> (run 51760032076, same package sha), `SHOT_GATE=PASS` (31 frames read-open, verdict MATCH,
+> PNGs deleted). The harness now waits 4 s wall-clock after the F3+T settle so the edit-lane
+> frames show the chat HUD rather than the reload overlay.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 31 frame(s), sha256 ff72ef1eda2834912ced64ad8390e2d75c9ba0c854a4bf629db273c8a68a0680 a1f6d21b6899f2aff4c89a0ff149920ad249e206af50259fabc93a441e4d21ce b3eb5c126255f18b56167562822f611299517bd23969039bd453b7adbd82730b ab1d5a94f100424d2c06fccaaef699720cac47c39e94fd1b782a4486a6b28ff9 d8a9b3f06cf82016efc3c693f56b9c5013ea5e1b6cb27bb37f7fabf97ec313b0 f5793ec5ead0b018b329693059295ff99fa83c8bd8f3a81691362a1f03125e85 d2b07fa43605daf531b4d087c3aa5cee8359e9250b3a9cf7ee6fb1d19cedd7d6 995dfb3cfea0d76020c0b72e5ce128bd87590049f7317bb185a972942af3f7e0 a6737942ada216711a34e90e88af5a028789d6ce9abdf0d126e4eb45e098cabd 99f2ac91b8cb7c68ff50747c7fd5272e456197c21988728b6fcddb68c7454ac0 5df9f95aa281153809d0f7b09486b11ce3583aa0b765df59815547da16e21aa6 320d8260d930fac2686f5916a86b864bb48ae0fd3a0d0277e103a2146b2293e9 0c8a70b759686940f2a28e976b6a0552cfdb72438e35911567051dd4a09e0ef8 28e3ae6cafef0cfb2318bb8c9c963c665f2ea11e8f15a65c0ec689bf70829b3a 407205b0cafdb1d90a3ca0a22e3a9de8ea540894b0ea2248964d16a139b63f7d 707528cd5c3e54cd5498943ca2d021a8075cb7d126f80706a7a77dc61108f50d d54cbe955e3359bd0c575ecf452fff869c1cd389c9ef747d0fc499250477322b 7ec47d8f6c1802fc3714c5e4c7d1f95c2368f26ea0b6a80780c5263375b1f415 8f954ba25f97ea4df7389bca61cc7f19ffab37368f95738771cfaebd50d1a8a1 795561eb16c601a5add1dd567b11aee363ac848c6e5fd2977e91f58e926368b6 0facbb09fe53de9e2b85056d825405df673d7c2e41ab52f8e29d86c004760c96 a68ecc7217c6626fbab5eb03fbaaa7be0cea70f77ce4b3eff54b89eedabc408f 24b7eaac323f693a91c7b31c6b5e62ee7a6dc52eeccf46418d3c12148df1f6ed 98732a66e15a460f3a1cd2bc7d459afde89bd08fac2575777908f6f2cf5de0cf 03ad58bdc11dbc4a4518320dea764989d7a4370a1b0efe12dfd835da5d7021aa 929716f21019d656ce3a7d16df8d1dc7262d887fd94aa6343d874e17a0ec86c5 3ac3a03b2fd059d3035a4b6d4430e27e5c0da1f044e1f340df8e372af6765bce 3147331c24c672bddc2dee5fa4388300c068d47ee2cf262fe0ed84a01ef0876e dcb09dfc7435e1ac579239a78930ac4ce2af07cc5a4e0b61db829f3c47507ff9 be83d3abca91429aeb411e0a85dfb3004a2dcc3c3c2a9a939f5c0933d70591aa 505108be539fc509190da70a19c589ccca3d866c4ec1e30cc77aad0382d5a2b8, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full run=51888093141 runner_label=ubuntu-24.04; targeted SELFTEST=creativetabsearchappend proof from run 51760032076 on the same package sha 848ec963); single backend: no other backend tried
+
+### Cloudflare release validation (0.2.75)
+
+PENDING_CF
+
+## Next slice
+
+- Family: **the 1.21.1 custom chisel GUI** (the chisel screen + chiseled-template selection,
+  the tier's machines half the port maps to the bundle UI today) - the last unported surface
+  after the edit lane closed (phases 79b-79e all tested); CTM has no loader at this pin.
+  Tier fit: `machines` (menu/screen + block conversion selection).
+- In-game assertion that would prove it: first re-gate the pin's SDK for a custom menu/screen
+  open hook and item-slot read/write; if present, use the chisel -> `ctl screen` reports menu
+  id `chisel:chisel` with the carried family variants, `ctl click-slot` on a variant converts
+  the targeted placed block to that style and the screen closes; `SELFTEST=chiselgui` flips the
+  expected block id to `EXIT:1`. If no menu/screen hook exists, record `blocked(<symbol>)` with
+  the exact SDK grep as the deliverable.

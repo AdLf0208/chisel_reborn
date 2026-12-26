@@ -245,8 +245,10 @@ impl Hooks for Mod {
         }
     }
 
-    /// `/chisel creativetabedit [insert|after|remove|off]`: set (or show) the creative-tab
-    /// edit lane's mode. The edit hook below pushes the edit at the next catalog build.
+    /// `/chisel creativetabedit [insert|after|remove|append|searchafter|searchremove|searchappend|off]`:
+    /// set (or show) the creative-tab edit lane's mode. The edit hook below pushes the edit at
+    /// the next catalog build; `searchappend` appends the distinct named stack to
+    /// `minecraft:search` only and leaves the port's own tab untouched.
     ///
     /// `/chisel creativetabs`: read the creative catalog and the Search list back from
     /// the client host and print one parsed fact per chat line for the harness.
