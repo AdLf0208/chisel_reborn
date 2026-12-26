@@ -131,8 +131,8 @@
 #
 # The script exits 0 only when legs 1-2 pass and legs 3-9 fail as required.
 set -uo pipefail
-CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CLONE/ports/chisel
+CLONE=${CLONE:-$PWD}
+PORT=${PORT:-$CLONE}
 EVIDENCE=$CLONE/ports/_shared/evidence/chisel-e2e
 mkdir -p "$EVIDENCE"
 cd "$PORT"

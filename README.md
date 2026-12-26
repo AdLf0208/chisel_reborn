@@ -45,6 +45,11 @@ chisel's item texture), 1293 loot tables, the
 lang files (`en_us` and the jar's one translation, `es_mx`), the chisel item, its recipe, the creative tab, the jar's six tool tags
 (`mineable/pickaxe`, `mineable/axe`, `mineable/shovel`, `needs_stone_tool`, `needs_iron_tool`
 and `c:glass_blocks`) and the mod's sound event (`sounds.json` + `chisel_sound.ogg`).
+The four pillar textures `block/pillar/{blackstone,blackstone_top,nether_brick,nether_brick_top}.png`
+are the port's own original drawings (`tools/gen_assets.py`), replacing jar textures that were
+derived from Minecraft's quartz and purpur pillars; `tools/check_vanilla_textures.py` scans the
+whole carried texture tree against the prepared 26.4.1 vanilla textures and reports zero
+vanilla-derived textures.
 
 ## What it does in game
 

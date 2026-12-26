@@ -414,8 +414,8 @@
 
 set -euo pipefail
 
-CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CLONE/ports/chisel
+CLONE=${CLONE:-$PWD}
+PORT=${PORT:-$CLONE}
 # A launcher-built game carries the mod; `horizon-ctl` must come from the same build (the
 # shared binary is published per pin, and none exists at 0b14f8a yet). The port's own fast
 # build is the default because `tools/horizon.py` is retired: nothing here builds a game.
@@ -1404,6 +1404,22 @@ state=$(block_state 0 100 -2)
 echo "  chisel:pillar/blackstone (no properties) -> $state"
 case "$state" in *"axis=y"*) ;; *) fail "the blackstone pillar's default axis is not y: $state" ;; esac
 
+echo "== vision: one frame of the blackstone pillar in the world =="
+# The replacement pillar texture (port's own drawing, 0.2.76): the block places and reads
+# back by id above, and the frame proves the new model and texture render.
+setblock 0 100 -1 chisel:pillar/blackstone
+if [ -n "$SHOT_DIR" ]; then
+    mkdir -p "$SHOT_DIR"
+    reply=$(ctl look-at-block 0 100 -1 south 2 2>&1) || fail "cannot aim at the blackstone frame: $reply"
+    echo "  aim: $reply"
+    ctl wait 2
+    reply=$(ctl screenshot "$SHOT_DIR/blackstone-pillar.png" 2>&1) || fail "could not take the blackstone frame: $reply"
+    echo "  frame: $SHOT_DIR/blackstone-pillar.png ($reply)"
+else
+    echo "  (SHOT_DIR unset: no frame taken in this leg)"
+fi
+setblock 0 100 -1 minecraft:air
+
 echo "== phase 0c: the nether_brick family's variants place and read back =="
 for style in mosaic pillar slant; do
     setblock 0 100 -2 "chisel:$style/nether_brick"
@@ -1422,6 +1438,22 @@ setblock 0 100 -2 'chisel:pillar/nether_brick'
 state=$(block_state 0 100 -2)
 echo "  chisel:pillar/nether_brick (no properties) -> $state"
 case "$state" in *"axis=y"*) ;; *) fail "the nether-brick pillar's default axis is not y: $state" ;; esac
+
+echo "== vision: one frame of the nether_brick pillar in the world =="
+# The replacement pillar texture (port's own drawing, 0.2.76): the block places and reads
+# back by id above, and the frame proves the new model and texture render.
+setblock 0 100 -1 chisel:pillar/nether_brick
+if [ -n "$SHOT_DIR" ]; then
+    mkdir -p "$SHOT_DIR"
+    reply=$(ctl look-at-block 0 100 -1 south 2 2>&1) || fail "cannot aim at the nether-brick frame: $reply"
+    echo "  aim: $reply"
+    ctl wait 2
+    reply=$(ctl screenshot "$SHOT_DIR/nether-brick-pillar.png" 2>&1) || fail "could not take the nether-brick frame: $reply"
+    echo "  frame: $SHOT_DIR/nether-brick-pillar.png ($reply)"
+else
+    echo "  (SHOT_DIR unset: no frame taken in this leg)"
+fi
+setblock 0 100 -1 minecraft:air
 
 echo "== phase 0d: the white_wool family's variants place and read back =="
 for style in legacy llama; do
