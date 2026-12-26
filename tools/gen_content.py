@@ -9,10 +9,16 @@ condition, the recipe's ingredient form, and the item definitions/lang the jar a
 in 26.3 shape but with the names' dots/slashes fixed (`FINDINGS.md` D1).
 
     python3 tools/gen_content.py                 # rewrite assets/ + data/ at the package root
-    python3 tools/gen_content.py --check         # only verify the jar has every input
+    python3 tools/gen_content.py --check         # verify the jar inputs and the replacement art
 
 The manifest is not generated: `horizon-mod.toml` at the root is the package's identity and
 pins, and it is written by hand. Only the two resource packs are regenerated.
+
+Four pillar textures in the jar were Minecraft-derived (the review of #4136 found the two
+blackstone pillar faces were recolours of the vanilla quartz pillar, and the scan found the
+two nether-brick pillar faces were the same for the vanilla purpur pillar). They are replaced
+by the port's own drawings from `tools/gen_assets.py`; this script writes those bytes instead
+of the jar's.
 
 Nothing is invented. Each family names the vanilla block `EzReg.Reg` copies
 (`AbstractBlock.Settings.copy(Blocks.<base>)`, which is `template` here), and a style whose
@@ -28,6 +34,8 @@ import sys
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
+
+import gen_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT.parent / "_shared/licence-cache/chisel-neoforge-2.0.1+mc1.21.1.jar"
@@ -1088,6 +1096,16 @@ def main():
           f"{len(models)} block models, {len(textures)} textures named by them")
 
     if args.check:
+        problems = []
+        for name, data in gen_assets.build_files().items():
+            relative = f"assets/chisel/textures/block/pillar/{name}"
+            path = ROOT / relative
+            if not path.is_file() or path.read_bytes() != data:
+                problems.append(relative)
+        if problems:
+            raise SystemExit(
+                "replacement pillar textures differ from tools/gen_assets.py: "
+                + ", ".join(problems))
         return 0
 
     for pack in (ASSETS, DATA):
@@ -1135,6 +1153,10 @@ def main():
     write("data/minecraft/tags/block/mineable/pickaxe.json", pickaxe_tag())
     for name in TOOL_TAGS:
         write(name, tool_tag(jar, name, carried))
+    # The four Minecraft-derived pillar textures in the jar are replaced by the port's own
+    # drawings (tools/gen_assets.py), never the jar's bytes.
+    for name, data in gen_assets.build_files().items():
+        write(f"assets/chisel/textures/block/pillar/{name}", data)
 
     files = sorted(
         p.relative_to(ROOT).as_posix()

@@ -14390,7 +14390,19 @@ CI: backend=github (ROUTE_DECISION backend=github kind=full run=51888093141 runn
 
 ### Cloudflare release validation (0.2.75)
 
-PENDING_CF
+Published by `python3 var/autopilot/publish.py chisel 0.2.75` -> **PR #4136**
+(https://github.com/horizon-rust/horizon-mods/pull/4136), version list
+`['0.2.75', '0.2.74', '0.2.73', '0.2.72', '0.2.70', ...]`, asset `chisel.hmod` 3,783,430 B sha256
+`848ec963514994729070afaabbca5e191709fa5eb3dc0145a64b4e0dcaca7f29`.
+`ports/tools/cf-slice.sh validate-release chisel 0.2.75`:
+
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=chisel version=0.2.75 build=c1b98732-db1a-489c-a7d4-6a2080c40c8a trigger=push_event outcome=success version_id=f72b5f47-ca1b-42fd-b271-fdfe20990b66 sha256=848ec963514994729070afaabbca5e191709fa5eb3dc0145a64b4e0dcaca7f29 size=3783430
+BUILD_UUID=c1b98732-db1a-489c-a7d4-6a2080c40c8a
+VERSION_ID=f72b5f47-ca1b-42fd-b271-fdfe20990b66
+LIVE_VALIDATION=PASS mod=chisel version=0.2.75 sha256=848ec963514994729070afaabbca5e191709fa5eb3dc0145a64b4e0dcaca7f29 size_bytes=3783430
+EXIT:0
+
+CF: backend=cloudflare release validation PASS for the exact published sha256 (see lines above)
 
 ## Next slice
 
@@ -14404,3 +14416,161 @@ PENDING_CF
   the targeted placed block to that style and the screen closes; `SELFTEST=chiselgui` flips the
   expected block id to `EXIT:1`. If no menu/screen hook exists, record `blocked(<symbol>)` with
   the exact SDK grep as the deliverable.
+
+## Slice 84 - texture compliance: the four Minecraft-derived pillar faces replaced (0.2.76)
+
+### Gate and plan
+
+- Reviewer block on PR #4136 (`Update chisel 0.2.75`, NikitaMGrimm):
+  `assets/chisel/textures/block/pillar/blackstone.png` was vanilla `block/quartz_pillar_side`
+  and `blackstone_top.png` was `block/quartz_pillar_top` (all 256 pixels recoloured), asking
+  for the port's own drawings and for the new version in place of 0.2.75 in that PR.
+- Full scan of the carried tree (`tools/check_vanilla_textures.py`: exact RGBA/RGB, palette
+  bijection/dihedral recolour, 16x16 recolour+cyclic shift, partial recolour/overlay, and every
+  16x16 crop window of every vanilla texture) found the same derivation on two more pillar
+  faces: `block/pillar/nether_brick.png` (vanilla `purpur_pillar_side`, overlay
+  acc=0.953/adj=0.939) and `nether_brick_top.png` (`purpur_pillar_top`, acc=0.852/adj=0.792).
+  The 0.2.75 negative control (`texture-compliance-old-0.2.75-negative.log`) flags all four
+  (8 findings, exit 1); the final 0.2.76 scan
+  (`texture-compliance-0.2.76-final-51973539989.log`) checks 2,447 chisel textures
+  byte-identical to the package against 4,010 prepared 26.4.1 vanilla textures: 0 exact,
+  0 palette-bijection/dihedral, 0 recolour+shift, 0 overlay, 0 crop matches, PASS.
+- `licence-gate.py chisel` exit 0 (GPL-2.0-only); `dispatch-gate.py chisel` exit 0 (OURS on
+  main, publish an Update); registry `main` head 0.2.74; PR #4136 OPEN on
+  `submit/chisel-0.2.75`. Manifest already at `ee172b7`/`4b21053b`, game 26.4.1; version
+  bumped 0.2.75 -> 0.2.76 (Rust source unchanged, 236 tests).
+- Pre-edit harness check: `tools/e2e.sh` already captured frames in the default leg
+  (`--offscreen`, `SHOT_DIR`, `ctl screenshot`); phases 0b/0c gained the two pillar frames
+  (33 total).
+
+### What changed (0.2.76)
+
+- `assets/chisel/textures/block/pillar/{blackstone,blackstone_top,nether_brick,nether_brick_top}.png`
+  replaced with the port's own drawings from `tools/gen_assets.py` (palette + deterministic
+  pattern rules, no Minecraft texture read; `gen_assets.py --check` exit 0):
+  - `blackstone.png`: 604 B `ffa3ba1ae8ff35f6e7cb12b994b0342278414317eb21bce154fb4b4e8743dfaa` -> 367 B `17eddfc11c9895b5f8251758b465244d4f10be18d53350e3f63b1eaa64f3d89e`
+  - `blackstone_top.png`: 623 B `dc308660f3204110631dd5e167d7d1fe8571ab60a3c51ba63ddce20fb80e5313` -> 367 B `85463ab0ca74a2945b2af41031b7fd2753894557c477267a602092b7d64056d8`
+  - `nether_brick.png`: 202 B `bc53dbfe26ccf7e09b655817b8c60dbfbe7f7fc46302cdc5c1fd1b2f8d97fc25` -> 373 B `fd2fa745277e2fc45b6b460bf96a39e2efb4fa5b6d33acd683e0ef3a8215280c`
+  - `nether_brick_top.png`: 212 B `19356d13646c78fca29e4a65928fa792046a67fc9eb9620acc148d16beefa4ad` -> 373 B `63035a4d8a77ec033c3e7a9930643221ab33084b19fd06dfe4ad1f70d5b95a60`
+- `tools/gen_assets.py`: deterministic generator for the four replacement textures (indexed
+  PNG, stored deflate blocks, `--check`).
+- `tools/check_vanilla_textures.py`: tree/package derivation scanner (exact, alpha shape,
+  palette bijection/dihedral, recolour+shift, overlay, crop windows).
+- `tools/e2e.sh`: phases 0b and 0c add `blackstone-pillar.png` / `nether-brick-pillar.png`
+  vision frames after the place/readback assertions (`ctl look-at-block ... south 2`,
+  `ctl screenshot`), clearing the frame block afterwards so later phases aim cleanly; 33
+  frames total.
+- `LICENSE-NOTICE.md`, `CONTENT.md`, `README.md`: record the four pillar faces as the port's
+  own drawings replacing Minecraft-derived jar textures.
+- `horizon-mod.toml` / `Cargo.toml`: version **0.2.76**.
+
+### Hosted red, candidate and green runs
+
+- **Stalled — run 51965011689** (sengi runner, queued 904 s, circuit opened, cancelled):
+  never ran.
+- **Red e2e — run 51967463146** (`test/github-actions-chisel` @
+  `5084ac2f73a8389e8049ea359126a3dc2c722756`): ladder success, e2e failure
+  `FAIL: cannot aim at 0 100 -2` (`chisel:pillar/nether_brick at [0,100,-1] is in the way`):
+  the nether-brick frame block was left in front of the later phase; fixed by clearing the
+  frame block with `setblock 0 100 -1 minecraft:air` after each frame.
+- **Green — run 51969288850** (`a4ccbe6ff14ca33d5c1f7c61284981d16cfc7970`,
+  `ROUTE_DECISION backend=github kind=full run=51969288850 runner_label=ubuntu-24.04`):
+  ladder + e2e success, 33 frames read-open MATCH, package 3,782,607 B sha256
+  `10683347d3d1daeeea9d06db7ad20f0d4c751bfa1acda8c1b49462acb728a618`; its packed
+  `LICENSE-NOTICE.md` was still the old 2,629 B text, so the notice was committed to the
+  branch (`5e6976db`) and the run repeated.
+- **Green final — run 51973539989** (`test/github-actions-chisel` @
+  `5e6976db3c6f57272d370a8ec780fa632ad47305`,
+  `ROUTE_DECISION backend=github kind=full run=51973539989 runner_label=ubuntu-24.04`):
+  conclusion **success**, ladder + e2e both success. fmt `EXIT:0`; clippy `EXIT:0`
+  (**0 warnings**); unit `test result: ok. 236 passed; 0 failed` `EXIT:0`; package build x2
+  `BUILD_CMP=identical`, both `3c60fba02f0accd1d85f6e9df4ef456f82665afd45f6c2965c5493d29498f872`;
+  check `chisel 0.2.76 (native-mod, format native-1/ee172b7.../4b21053b..., for 26.4.1)`
+  `CHECK_EXIT=0`; fits `ee172b7  made for` `FITS_EXIT=0`; native build `EXIT:0`; default e2e
+  `PASS:` + `EXIT:0`; inverted generic `SELFTEST=1`
+  `FAIL: the chisel left chisel:braid/andesite, expected chisel:array/andesite` + `EXIT:1`;
+  `SHOT_GATE=PASS run=51973539989 mod=chisel frames=33`.
+
+Phase 0b/0c parsed lines (`e2e-hosted-51973539989.log`):
+```
+  chisel:pillar/blackstone[axis=x] -> chisel:pillar/blackstone[axis=x]
+  chisel:pillar/blackstone[axis=z] -> chisel:pillar/blackstone[axis=z]
+  chisel:pillar/blackstone (no properties) -> chisel:pillar/blackstone[axis=y]
+  chisel:pillar/nether_brick[axis=x] -> chisel:pillar/nether_brick[axis=x]
+  chisel:pillar/nether_brick[axis=z] -> chisel:pillar/nether_brick[axis=z]
+  chisel:pillar/nether_brick (no properties) -> chisel:pillar/nether_brick[axis=y]
+```
+Inverted leg (`e2e-hosted-selftest-51973539989.log`): `(selftest, must fail) asserting the
+chisel leaves chisel:array/andesite in place)` / `FAIL: the chisel left
+chisel:braid/andesite, expected chisel:array/andesite` / `EXIT:1`.
+
+**Package (0.2.76):** `chisel.hmod`, **3,782,736 B**, SHA-256
+`3c60fba02f0accd1d85f6e9df4ef456f82665afd45f6c2965c5493d29498f872`, deployed by
+`gh-slice.sh mirror` from `hmod-package-51973539989`; every packed file matches the tree
+(`verify-sdk-package.py chisel` 1/1, 236 tests, 0 clippy warnings).
+
+### Vision
+
+Thirty-three frames captured in the default leg of run 51973539989 and mirrored to
+`../_shared/evidence/chisel/shots-51973539989/`; every one read open with the native read
+tool against its phase's parsed readback. `blackstone-pillar.png` shows the new port-drawn
+blackstone pillar (dark purple-black fluted panels, concentric bevel top) under the crosshair
+after phase 0b read back `chisel:pillar/blackstone[axis=y]`; `nether-brick-pillar.png` shows
+the new port-drawn nether_brick pillar (dark maroon staggered brick courses, square
+brick-frame top) after phase 0c; `creative-catalog-searchappend.png` shows chat HUD
+`chisel:creative editlane searchappend runs 16` and `chisel:creative search 3330 chisel 1
+andesite 1`; `creative-catalog-append.png`, `creative-catalog-searchedit.png`,
+`creative-catalog-edit.png`, `creative-catalog-edit-off.png`, `creative-catalog.png`,
+`creative-tab.png`, `translations-es_mx.png` and the 22 family/tool-tag frames match their
+phases (no missing-texture placeholder). Verdict MATCH for all 33, recorded with the sha256
+hashes in `../_shared/evidence/chisel/slice84-visual-verdict-51973539989.txt`; PNGs deleted
+afterwards (0 residual in `shots-51973539989/`).
+
+### Coverage (this slice, against the jar)
+
+| family (in the jar) | status |
+|---|---|
+| the sixty-five material families, conversion rule, bundle lock, tool tags, `es_mx`, sound, creative catalog readback | **tested** - unchanged phases |
+| the carried texture tree (2,447 textures) vs prepared 26.4.1 vanilla | **tested** - `check_vanilla_textures.py --crops-all --package` 0 exact/recolour/shift/overlay/crop matches (PASS); old 0.2.75 control flags 4 textures / 8 findings |
+| `block/pillar/blackstone{,_top}.png` (reviewer block) | **tested** - replaced with own drawings (`gen_assets.py --check` exit 0), rendered in world in phases 0b/0c frames, sha256 old->new recorded |
+| `block/pillar/nether_brick{,_top}.png` (scan finding) | **tested** - replaced with own drawings, rendered in world in phase 0c frame, sha256 old->new recorded |
+| edit lane phases 79b-79e, families, tools, loot | unchanged verdicts |
+| CTM / the 1.21.1 custom GUI | unchanged verdicts (no CTM loader; GUI mapped to the bundle UI) |
+
+### Changelog (0.2.76)
+
+> **0.2.76 - texture compliance: the four Minecraft-derived pillar faces replaced.** Review
+> of PR #4136 blocked 0.2.75 because `block/pillar/blackstone.png` and `blackstone_top.png`
+> were Minecraft's quartz pillar recoloured; a full scan of the carried tree also found
+> `nether_brick.png` / `nether_brick_top.png` derived from purpur pillar. All four are
+> replaced with the port's own drawings from `tools/gen_assets.py`, the tree + package scan
+> reports zero vanilla-derived textures (exact, recolour, shift, overlay, crop), and 0.2.75's
+> record is removed from PR #4136. Hosted proof (run 51973539989 on test/github-actions-chisel,
+> pin ee172b7 / game 26.4.1): fmt/clippy (0 warnings)/236 unit tests `EXIT:0`, package x2
+> byte-identical (3,782,736 B, sha256
+> `3c60fba02f0accd1d85f6e9df4ef456f82665afd45f6c2965c5493d29498f872`), check/fits `EXIT:0`,
+> default e2e `PASS` + `EXIT:0`, inverted `SELFTEST=1` `FAIL` + `EXIT:1`, `SHOT_GATE=PASS`
+> (33 frames read-open, verdict MATCH, PNGs deleted).
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 33 frame(s), sha256 ca0ea3e130ef34fb3be4e2774486202f8fcf0608f414289ac20c5b8cc78e78ba 8592e8c34c15880000c9a2c656b03a9738fb84a239b0666e9ec9f146a63c8eeb 21d56fe8b32f402fadcfb897969b04902137063ab6ada62c4c5eb487fe0ff2f2 685418569267b1d05b3869e23c57dd7b5925e81af0f55749f5ec68dcf7f53444 444dccc1dfe1bb62eda5ead51475cfa869a6c1574a00598ffff8a29f1e9b7a04 7e3b54d0683e9bab593e8dead2c5cd503b4744aca0e7ecd53872fc8a494b197b 0e14316b5803f708a732eda4ee0f5d3b3fe3fd93b2bfe65e2d01ab4a22981dd6 09398ec5c5ab72edf17aa510d66c6fc640eb3744d23ab1ce8f1024fb26d7b491 3dcb4fbb9d93c28adc9a88345abc45fcf3f7908bb927eaf7a6b7caccc3521315 a6b257eeb3ed935048381b4fab42c256c799491f3cb11f5efa6f92f288622743 4f9899b5d2d4a4d5bd1c41034fec9a74bb9385fb10364ae895353a807b41c0ad 130fff963f27a6c594c2385365afa8b6e026bc45b5c6a88ab24645c833c4651a aec5315f50251828c953a51fa94cd29e983033b1a117df4e084cda809d177083 bb1da958f8df92aa4d62f50c95d9de9eee76237ea5d3dc839dd6271c1f88b140 f15f69e52f7b3e404e37af9257e4b10a6a1d65bdd21250cb5a516359388645af d942611f8c8d43a71f97a759b6c3984006dd77c74db73c242dcd8c8eaed627c2 451949056e02b76253c9410c3d4c87ef9c309c939eb9a7c803f81a20b9bd05b5 f081d7f41e32344b6f5f7dd6b554a192128615fce90800630dd071bff2bb6bd8 3f8f2f8814f2288fb0a7889e492da123e36ffe82a21b28732d41ccd10ab5777d 4c8d153a5046ca0249b42958b35677060f3b09fdbf7105fec9bf858abac76db1 f07fbba308c1214495a4afed664f32466e02cc092e6f3f991c15cc8d1a713346 db72e0e546a200efb95d132a173a8d92e5a7fdbd5b232974ce5ae1b3bc4d95d7 7b7a0f735f3c63ac816a95140afe1e621cf635562759f20a3f57a7eec416d50b 698d502ca077c28367f264c493e87d6e53d697fc9c36036945b891a29b7919bc 66cec39c373019865736a4acd1dda2bd5f1a82685b3134e72e4ce59a8fd78f2a a9aa6796993e89d531afcb49dd6e742e990a6667d6fe7c12b0d693ad0e6330ed 8c952e72814cde482d3decfa51b6b1cc7fd005ee19721f1a9ab372af9094ab61 8eb7764b876d0871468d5f69cc050eaf08cca7f70902f4c1af4139b554de8aa2 20a39949bfae4ab0c2fa9973eab47025d959e0a4b532f15f779ad6b86e7cde52 aabd99577cef69c6ee5aedb42673e723579f8057c760c4dc1223d9c86423480a e20456ba835803ca5bf00ef29b07276eb19fdc73072aaac137326ca6d52e3b3c e040cb5d46c13872bb9b5f781c98d3dfd797775be97cb73737603bcf52ee6d67 cfe724779feb67367d8e28c81de0c9d38ffb82bfda1686c3affc2ac4c0c28be5, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full run=51973539989 runner_label=ubuntu-24.04; push-triggered on test/github-actions-chisel @ 5e6976db, prior green run 51969288850 @ a4ccbe6f); single backend: no other backend tried
+
+### Cloudflare release validation (0.2.76)
+
+PENDING_CF
+
+## Next slice
+
+- Family: **the 1.21.1 custom chisel GUI** (the chisel screen + chiseled-template selection,
+  the tier's machines half mapped to the bundle UI today) - the last unported surface after
+  the edit lane closed; CTM has no loader at this pin. Tier fit: `machines` (menu/screen +
+  block conversion selection).
+- In-game assertion that would prove it: first re-gate the pin SDK for a custom menu/screen
+  open hook and item-slot read/write; if present, use the chisel -> `ctl screen` reports menu
+  id `chisel:chisel` with the carried family variants, `ctl click-slot` on a variant converts
+  the targeted placed block to that style and the screen closes; `SELFTEST=chiselgui` flips
+  the expected block id to `EXIT:1`. If no menu/screen hook exists, record `blocked(<symbol>)`
+  with the exact SDK grep as the deliverable.
